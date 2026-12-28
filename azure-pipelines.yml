@@ -1,0 +1,72 @@
+name: $(Year:yyyy).$(Month)$(Rev:.rrr)-$(Build.SourceBranchName)
+
+# Azure DevOps runs this over the repository on GitHub; GitHub runs nothing.
+# A pull request and a merge to main run every check. A tag v<x.y.z> runs them and publishes that version.
+trigger:
+  branches:
+    include:
+      - main
+  tags:
+    include:
+      - v*
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # A variable group holding NPM_TOKEN, a secret: an automation token of the npmjs organisation.
+  - group: addaface-sdk-release
+  - name: isRelease
+    value: $[startsWith(variables['Build.SourceBranch'], 'refs/tags/v')]
+
+steps:
+  - checkout: self
+    clean: true
+    fetchDepth: 1
+  - task: UseNode@1
+    displayName: Ensure Node 24
+    inputs:
+      version: "24.15"
+  - script: |
+      corepack enable
+      corepack prepare pnpm@10.34.5 --activate
+    displayName: Init pnpm
+  - script: pnpm install --frozen-lockfile
+    displayName: Install dependencies
+  - script: pnpm exec playwright install --with-deps chromium
+    displayName: Install Chromium
+  - script: pnpm check
+    displayName: Types, lint, suites with coverage, build, the built script on another origin
+  - task: PublishCodeCoverageResults@2
+    displayName: Publish coverage
+    condition: succeededOrFailed()
+    inputs:
+      summaryFileLocation: coverage/cobertura-coverage.xml
+
+  # What is published under a version never changes: the registry refuses it. A tag that is not the manifest's
+  # version publishes nothing.
+  - script: |
+      set -e
+      version=$(node -p "require('./package.json').version")
+      test "v$version" = "$(Build.SourceBranchName)" || { echo "The tag $(Build.SourceBranchName) is not the package's version v$version."; exit 1; }
+    displayName: Hold the tag to the version
+    condition: and(succeeded(), eq(variables.isRelease, 'true'))
+  - script: |
+      set -e
+      echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "$(Agent.TempDirectory)/.npmrc"
+      npm publish --userconfig "$(Agent.TempDirectory)/.npmrc"
+    displayName: Publish to npmjs
+    condition: and(succeeded(), eq(variables.isRelease, 'true'))
+    env:
+      NPM_TOKEN: $(NPM_TOKEN)
+  # jsDelivr keeps a range address for days: asking it to drop its copy brings a release to pages sooner.
+  - script: |
+      major=$(node -p "require('./package.json').version.split('.')[0]")
+      curl --fail --silent --show-error "https://purge.jsdelivr.net/npm/addaface-sdk@${major}/dist/embed.js"
+    displayName: Ask jsDelivr to drop the range address
+    condition: and(succeeded(), eq(variables.isRelease, 'true'))
+    continueOnError: true

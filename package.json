@@ -1,0 +1,121 @@
+{
+  "name": "addaface-sdk",
+  "version": "1.0.0",
+  "description": "A picture that speaks: a talking 3D head laid over the picture it was made from, as two custom elements, a JavaScript API and a React binding.",
+  "license": "MIT",
+  "homepage": "https://addaface.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mocoding-software/addaface.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.34.5",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "sideEffects": [
+    "./src/embed.ts",
+    "./src/embed-light.ts",
+    "./src/element.ts",
+    "./src/head/element.ts",
+    "./dist/element.js",
+    "./dist/head/element.js",
+    "./dist/embed.js",
+    "./dist/embed-light.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./head": {
+      "types": "./dist/head.d.ts",
+      "default": "./dist/head.js"
+    },
+    "./head/element": {
+      "types": "./dist/head/element.d.ts",
+      "default": "./dist/head/element.js"
+    },
+    "./account": {
+      "types": "./dist/account.d.ts",
+      "default": "./dist/account.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./hearing": {
+      "types": "./dist/hearing.d.ts",
+      "default": "./dist/hearing.js"
+    },
+    "./player/*": {
+      "types": "./dist/player/*.d.ts",
+      "default": "./dist/player/*.js"
+    },
+    "./morph/*": {
+      "types": "./dist/morph/*.d.ts",
+      "default": "./dist/morph/*.js"
+    },
+    "./embed.js": "./dist/embed.js",
+    "./embed-light.js": "./dist/embed-light.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint",
+    "build": "node scripts/build.ts",
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run --project unit",
+    "test:stories": "vitest run --project stories",
+    "test:package": "vitest run --config vitest.package.config.ts",
+    "storybook": "storybook dev -p 6016 --no-open",
+    "example": "node scripts/example.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:package"
+  },
+  "peerDependencies": {
+    "@met4citizen/headaudio": "^1.1.0",
+    "react": ">=18",
+    "three": ">=0.160.0"
+  },
+  "peerDependenciesMeta": {
+    "@met4citizen/headaudio": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@met4citizen/headaudio": "1.1.0",
+    "@storybook/addon-vitest": "10.6.0",
+    "@storybook/react-vite": "10.6.0",
+    "@types/chai-dom": "1.11.3",
+    "@types/node": "24.13.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "@vitest/browser-playwright": "4.1.11",
+    "@vitest/coverage-v8": "4.1.11",
+    "chai-dom": "1.12.1",
+    "jsdom": "30.0.1",
+    "oxlint": "1.79.0",
+    "playwright": "1.63.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "rolldown": "1.2.5",
+    "storybook": "10.6.0",
+    "three": "0.188.0",
+    "three-oldest": "npm:three@0.160.0",
+    "typescript": "7.0.2",
+    "vite": "8.2.2",
+    "vitest": "4.1.11"
+  }
+}

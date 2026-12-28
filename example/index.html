@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>addaface SDK — example</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 62rem; padding: 0 1rem; color: #1c1e26; }
+      main { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; }
+      figure { margin: 0; }
+      figcaption { margin: 0.75rem 0; }
+      code { background: #f1f2f6; padding: 0.1em 0.3em; border-radius: 4px; font-size: 0.85em; }
+      button { font: inherit; padding: 0.35rem 0.8rem; margin-right: 0.4rem; cursor: pointer; }
+    </style>
+    <!-- The script this repository builds. On a customer's page it is
+         https://cdn.jsdelivr.net/npm/addaface-sdk@1/dist/embed.js -->
+    <script type="module" src="../dist/embed.js"></script>
+  </head>
+  <body>
+    <h1>addaface SDK</h1>
+    <p>Three tags from one script. The faces are this repository's fixtures, read from <code>../fixtures/cdn/</code> in the place of <code>https://cdn.addaface.com/</code>.</p>
+    <main>
+      <figure>
+        <talking-head
+          picture="../fixtures/cdn/accounts/UPt4C4A42vBOmuzR/otto/picture.webp"
+          head="../fixtures/cdn/accounts/UPt4C4A42vBOmuzR/otto/head.glb"
+          alt="An ink pen sketch of an older man in a turtleneck"
+          data-line="../fixtures/lines/otto.mp3"
+        ></talking-head>
+        <figcaption><code>&lt;talking-head picture head&gt;</code> — the generic head: two addresses, no host, no link.</figcaption>
+      </figure>
+      <figure>
+        <add-a-face
+          base="../fixtures/cdn/"
+          account="UPt4C4A42vBOmuzR"
+          face="bear"
+          alt="A cartoon brown bear in a blue denim shirt"
+          data-line="../fixtures/lines/bear.mp3"
+        ></add-a-face>
+        <figcaption><code>&lt;add-a-face account face&gt;</code> — a face by its account and key, the link under it.</figcaption>
+      </figure>
+      <figure>
+        <add-a-face
+          base="../fixtures/cdn/"
+          account="UPt4C4A42vBOmuzR.fixtures-secret-01"
+          face="otto"
+          alt="An ink pen sketch of an older man in a turtleneck"
+          data-line="../fixtures/lines/otto.mp3"
+        ></add-a-face>
+        <figcaption><code>account="folder.secret"</code> — the same, its account proven, so the link is hidden.</figcaption>
+      </figure>
+    </main>
+    <script type="module">
+      // embed.js hears a track in a sound that comes with none. A page that hands every clip its own track loads
+      // embed-light.js in its place, which has none of the hearing.
+      for (const figure of document.querySelectorAll("figure")) {
+        const face = figure.firstElementChild;
+        const controls = document.createElement("p");
+        const button = (label, press) => {
+          const made = document.createElement("button");
+
+          made.textContent = label;
+          made.addEventListener("click", press);
+          controls.append(made);
+
+          return made;
+        };
+        const say = button("Say it", async () => {
+          try {
+            // Inside the press: a browser refuses sound outside one.
+            await face.say(new URL(face.dataset.line, location.href).href);
+          } catch (error) {
+            console.warn("The browser refused the sound", error);
+          }
+        });
+
+        button("Stop", () => face.stop());
+        button("Smile", () => face.hold({ mouthSmileLeft: 0.7, mouthSmileRight: 0.7 }));
+        button("Rest", () => face.hold({}));
+        button("Sleep / wake", () => face.toggleAttribute("asleep"));
+        face.addEventListener("speakingchange", () => {
+          say.textContent = face.speaking ? "Saying…" : "Say it";
+        });
+        face.ready.catch(({ code, message }) => console.warn(code, message));
+        figure.append(controls);
+      }
+    </script>
+  </body>
+</html>

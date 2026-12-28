@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "react", "unicorn"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "import/no-unassigned-import": "off",
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "react/react-in-jsx-scope": "off",
+    "react/refs": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "unicorn/consistent-function-scoping": "off"
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**", "**/*.test.ts", "**/*.test.tsx", "test/**", "stories/**"],
+      "rules": { "no-console": "off", "no-shadow": "off", "unicorn/no-array-sort": "off" }
+    }
+  ],
+  "ignorePatterns": ["dist", "coverage", "storybook-static", "fixtures", "example"]
+}
