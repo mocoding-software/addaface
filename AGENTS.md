@@ -42,7 +42,8 @@ stories/                Storybook stories; their plays are the browser suites, o
 fixtures/               two faces as a CDN lays them out, and their lines: the site's own, never shipped
 example/index.html      the three tags over the built script; `pnpm example` serves it
 scripts/build.ts        the build: the library module by module, embed.js bundled, the declarations
-azure-pipelines.yml     Azure DevOps' pipeline over this GitHub repository: the checks, and a tag's release
+azure-pipelines.yml     Azure DevOps' pipeline over this GitHub repository: the checks, a step each, and a tag's
+                        release
 docs/design/            sdk-design.md
 ```
 
@@ -104,6 +105,8 @@ pnpm test:unit               # the suites beside their sources; one file: pnpm e
 pnpm test:stories            # every story's play on real WebGL; one file: pnpm exec vitest run --project stories <path>
 pnpm build                   # dist/: the library, embed.js, embed-light.js and embed-files/, the declarations
 pnpm test:package            # after a build: the exports, the hosts named, embed.js on a page of another origin
+pnpm ci:unit && pnpm ci:stories && pnpm ci:coverage   # the pipeline's steps in the place of `pnpm test`: the two runs
+                             # apart, then their reports merged into one coverage and test-report/junit.xml
 pnpm storybook               # the stories to look at, port 6016
 pnpm example                 # example/index.html over the built script, on a port it prints
 ```

@@ -16,6 +16,7 @@ output, if it does not.
 | `pnpm build` | `dist/`: the library module by module, `embed.js` and `embed-files/`, the declarations | — |
 | `pnpm test:package` | What the build wrote: every export's file, the hosts the built files name, and `embed.js` loaded by a page of another origin — both tags drawn, the link shown and hidden, a missing face refused, a line said by a track heard in it, a sound in an element followed as it plays, every chunk from beside the script, and `embed-light.js` refusing a line with no track and a stream with no hearer, loading nothing of the hearing, and drawing with the three.js a page's import map names — the one built against, and the oldest of the peer range — or its own where the page's is older | a build, Chromium |
 | `pnpm check` | All of the above, in that order | — |
+| `pnpm ci:unit`, `pnpm ci:stories`, `pnpm ci:coverage` | What the pipeline runs in the place of `pnpm test`, a step each: the two runs apart, each writing a report to `.vitest-reports/`, then the two merged into one coverage held to the floor and `test-report/junit.xml` | Chromium for the second |
 
 ## One at a time
 
@@ -30,6 +31,10 @@ pnpm example                                                           # the bui
 
 ## Reading a failure
 
+- **A story passes here and times out in the pipeline**: its machine draws in software on two cores, some seven times
+  slower. Wait for what the story needs with `waitFor` and one of the stories' budgets (`HEAD_LOADS_MS`,
+  `MOUTH_HEARD_MS`, `TURNS_MS`) — never for a count of frames or a fixed time — and read nothing right after a wait
+  that another frame may have changed: `speaking` of a voice followed falls between two words.
 - **`test/layers.test.ts` fails**: an import crosses a layer, a host is named outside `src/face/`, or `three` is
   imported statically. The fix is where the code lives, not the rule (root `AGENTS.md`, *The layers*).
 - **The build fails with `MISSING_EXPORT … embed-light-three.ts`**: a stage imports a name of three.js the light

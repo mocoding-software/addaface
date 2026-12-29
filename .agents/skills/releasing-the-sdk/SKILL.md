@@ -24,7 +24,8 @@ choosing it.
 1. `package.json`'s `version` raised, in the change it releases; `pnpm check` green.
 2. The change merged to `main`.
 3. A person pushes the tag `v<x.y.z>`, equal to the version.
-4. Azure DevOps runs `azure-pipelines.yml` over the GitHub repository: every check, then — the tag being the version
+4. Azure DevOps runs `azure-pipelines.yml` over the GitHub repository: every check, a step each — types, lint, the
+   unit suites, the build, the built scripts, the stories, the coverage of both runs together —, then — the tag being the version
    — `npm publish` by the `Npm@1` task with the token of the service connection `public-npm`, then a request to
    jsDelivr to drop its copy of the range address.
 
@@ -49,8 +50,8 @@ choosing it.
 
 ## Not verified
 
-The pipeline has not run: no Azure DevOps pipeline is bound to this repository yet. It belongs in the project `GitHub`
-of `dev.azure.com/mocoding`, where the service connection `public-npm` is — the one the organisation's other packages
+No run of the pipeline has passed yet, and none has published. It is definition 216 of the project `GitHub` of
+`dev.azure.com/mocoding`, where the service connection `public-npm` is — the one the organisation's other packages
 (`redux-automata`, `eslint-config-mocoding`) were published with, the last in 2022 — and is allowed to use that
 connection at its first run. The connection's token cannot be read back and is not known to be alive: npmjs has since
 retired tokens of its kind, so a new granular one of the npm account that owns the packages, valid 90 days at most,

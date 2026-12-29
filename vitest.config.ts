@@ -6,10 +6,16 @@ import { defineConfig } from "vitest/config";
 const FLOOR = 80;
 
 /**
+ * Whether this run is a part of the suites, its coverage merged with the other parts' later (`pnpm test:merged`): a
+ * part alone is held to no floor, the whole is.
+ */
+const PART: boolean = process.env.SUITES_PART !== undefined;
+
+/**
  * How long a story may play, in milliseconds: a head is two megabytes drawn in software, and a morphing story loads
  * several, one after another.
  */
-const STORY_PLAYS_MS = 60_000;
+const STORY_PLAYS_MS = 300_000;
 
 /**
  * Two runs, one coverage: `unit`, the suites beside their sources in Node — a suite that needs a page asks for jsdom
@@ -23,7 +29,7 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.d.ts", "src/embed*.ts"],
       reporter: ["text-summary", "html", "cobertura"],
-      thresholds: { lines: FLOOR, functions: FLOOR, branches: FLOOR, statements: FLOOR },
+      thresholds: PART ? undefined : { lines: FLOOR, functions: FLOOR, branches: FLOOR, statements: FLOOR },
     },
     projects: [
       {

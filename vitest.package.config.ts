@@ -8,6 +8,6 @@ export default defineConfig({
     environment: "node",
     include: ["test/package.test.ts"],
     setupFiles: ["test/support/setup.ts"],
-    testTimeout: 60_000,
+    testTimeout: 180_000,
   },
 });

@@ -1,6 +1,8 @@
 node_modules
 dist
 coverage
+.vitest-reports
+test-report
 storybook-static
 docs/superpowers
 .claude/settings.local.json

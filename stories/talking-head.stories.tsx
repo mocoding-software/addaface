@@ -173,7 +173,7 @@ export const FollowsAnElement: StoryObj<typeof CallPage> = {
     await expectAlive(head, ALTS.otto);
     await pressButton(canvasElement, "Answer");
     await waitFor(async () => expect(visemesOf(head.weights())).not.toEqual([]), { timeout: MOUTH_HEARD_MS });
-    await expect(head.speaking).toBe(true);
+    await waitFor(async () => expect(head.speaking).toBe(true), { timeout: MOUTH_HEARD_MS });
     await expect(partsOf(head).sound.paused).toBe(true);
 
     head.stop();

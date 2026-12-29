@@ -3,11 +3,15 @@ import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import type { FaceWeights } from "../../src/player/face-weights.ts";
 import type { LivingPortraitStatus } from "../../src/react/use-living-portrait.ts";
 
-/** How long a head may take to load and be drawn once, in milliseconds: two megabytes, and its shaders compiled. */
-export const HEAD_LOADS_MS = 20_000;
+/**
+ * How long a head may take to load and be drawn once, in milliseconds: two megabytes, and its shaders compiled. A
+ * pipeline's machine draws in software on two cores, some seven times slower than a laptop; a wait ends as soon as
+ * what it waits for is there, so a long one costs a run that passes nothing.
+ */
+export const HEAD_LOADS_MS = 90_000;
 
 /** How long a line's mouth may take to be heard in its sound, in milliseconds: the model fetched, the sound decoded. */
-export const MOUTH_HEARD_MS = 10_000;
+export const MOUTH_HEARD_MS = 45_000;
 
 /** What a visitor who asks for less motion is matched by. */
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";

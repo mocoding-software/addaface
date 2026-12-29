@@ -184,8 +184,11 @@ Azure DevOps runs the pipeline, from `azure-pipelines.yml` here, over this repos
 every step. A tag `v<x.y.z>` equal to the package's version runs them, publishes to npmjs by the `Npm@1` task with the
 token of the service connection `public-npm` — in the project `GitHub` of `dev.azure.com/mocoding`, the connection the
 organisation's other packages are published with, so no secret is a variable of the pipeline's — and asks jsDelivr to
-drop its copy of the range addresses. GitHub runs nothing. **Not implemented: a run of it.** No pipeline is bound to
-the repository, and the connection's token, last used in 2022, is not known to be alive.
+drop its copy of the range addresses. GitHub runs nothing. The pipeline is definition 216 of that project; each
+check is a step of its own, the quick ones first and the stories last, the two test runs' reports merged into one
+coverage held to the floor. Its machine draws in software on two cores, some seven times slower than a laptop, which
+the stories' waits allow for. **Not implemented: a release through it.** No run of it has passed yet, and none has
+published.
 
 ## The site's side
 

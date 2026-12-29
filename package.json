@@ -93,6 +93,9 @@
     "test:unit": "vitest run --project unit",
     "test:stories": "vitest run --project stories",
     "test:package": "vitest run --config vitest.package.config.ts",
+    "ci:unit": "SUITES_PART=unit vitest run --project unit --coverage --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/unit.json",
+    "ci:stories": "SUITES_PART=stories vitest run --project stories --coverage --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/stories.json",
+    "ci:coverage": "vitest run --merge-reports --coverage --reporter=default --reporter=junit --outputFile.junit=test-report/junit.xml",
     "storybook": "storybook dev -p 6016 --no-open",
     "example": "node scripts/example.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:package"

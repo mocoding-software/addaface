@@ -34,8 +34,8 @@ const VISEME = /^viseme_/u;
 /** A face that is not there. */
 const NOBODY = { head: MISSING.head, painting: MISSING.picture, alt: "Nobody" };
 
-/** Long enough for a head to load and be handed over on a busy machine, in milliseconds. */
-const TURNS_MS = 20_000;
+/** Long enough for a head to load and be handed over on a pipeline's machine, in milliseconds. */
+const TURNS_MS = 90_000;
 
 /**
  * Asked to speak, the first face says its line, becomes the second, which says its own by the same element, and comes

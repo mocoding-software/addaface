@@ -1,7 +1,8 @@
 name: $(Year:yyyy).$(Month)$(Rev:.rrr)-$(Build.SourceBranchName)
 
 # Azure DevOps runs this over the repository on GitHub; GitHub runs nothing.
-# A pull request and a merge to main run every check. A tag v<x.y.z> runs them and publishes that version.
+# A pull request and a merge to main run every check, a step each, the quick ones first: what `pnpm check` runs as
+# one. A tag v<x.y.z> runs them and publishes that version.
 trigger:
   branches:
     include:
@@ -36,8 +37,30 @@ steps:
     displayName: Install dependencies
   - script: pnpm exec playwright install --with-deps chromium
     displayName: Install Chromium
-  - script: pnpm check
-    displayName: Types, lint, suites with coverage, build, the built script on another origin
+  - script: pnpm typecheck
+    displayName: Types
+  - script: pnpm lint
+    displayName: Lint
+  - script: pnpm ci:unit
+    displayName: Unit suites
+  - script: pnpm build
+    displayName: Build
+  - script: pnpm test:package
+    displayName: The built scripts on a page of another origin
+  # Every story played on WebGL drawn in software: the slow step, some nine minutes, so it runs last.
+  - script: pnpm ci:stories
+    displayName: Stories
+  # The two runs' reports as one: every test in the run's Tests tab, and one coverage held to the floor.
+  - script: pnpm ci:coverage
+    displayName: Coverage of the suites and the stories together
+    condition: succeededOrFailed()
+  - task: PublishTestResults@2
+    displayName: Publish test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: test-report/junit.xml
+      failTaskOnMissingResultsFile: false
   - task: PublishCodeCoverageResults@2
     displayName: Publish coverage
     condition: succeededOrFailed()

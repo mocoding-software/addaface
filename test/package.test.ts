@@ -25,6 +25,12 @@ const SHARED_THREE: Readonly<Record<string, { readonly three: string; readonly a
   "/shared-outdated": { three: "/outdated/three.js", addons: "/outdated/addons/" },
 };
 
+/**
+ * How long a step on a page may take, in milliseconds: a pipeline's machine draws a head in software on two cores,
+ * several times slower than a laptop.
+ */
+const PAGE_MS = 180_000;
+
 /** A host of the site's, or of whoever serves it, named in a built file. */
 const OUR_HOST = /https?:\/\/[\w.-]*(?:addaface|mocoding|azureedge)[\w.-]*/gu;
 
@@ -140,10 +146,11 @@ describe("embed.js on a page of another site", () => {
     });
     browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"] });
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    page.setDefaultTimeout(PAGE_MS);
     page.on("pageerror", (error) => failures.push(String(error)));
     page.on("requestfailed", (request) => failures.push(`${request.url()} ${request.failure()?.errorText ?? ""}`));
     await page.goto(`${site.origin}/`);
-  }, 60_000);
+  }, PAGE_MS);
 
   afterAll(async () => {
     await browser.close();
@@ -175,16 +182,16 @@ describe("embed.js on a page of another site", () => {
 
     expect(await shown("head")).to.eql({ canvas: true, link: undefined, refused: undefined });
     expect(script.asked.filter((path) => path.includes("heard-tracks") || path.endsWith(".bin"))).to.eql([]);
-  }, 60_000);
+  }, PAGE_MS);
 
   it("draws a named face from the base its tag names, the link under it unless its account is proven", async () => {
     expect(await shown("linked")).to.eql({ canvas: true, link: "Created with addaface.com", refused: undefined });
     expect(await shown("proven")).to.eql({ canvas: true, link: undefined, refused: undefined });
-  }, 60_000);
+  }, PAGE_MS);
 
   it("refuses a face that is not there, and leaves the link", async () => {
     expect(await shown("missing")).to.eql({ canvas: false, link: "Created with addaface.com", refused: "not_found" });
-  }, 60_000);
+  }, PAGE_MS);
 
   it("has a head say a line handed no track, by one heard in its sound: the hearing loaded then, and not before", async () => {
     const spoke = await page.evaluate(async (line) => {
@@ -199,7 +206,7 @@ describe("embed.js on a page of another site", () => {
 
     expect(spoke).to.equal(true);
     expect(script.asked.some((path) => path.includes("heard-tracks"))).to.equal(true);
-  }, 60_000);
+  }, PAGE_MS);
 
   it("has a head follow a sound the page plays in an element of its own, heard as it plays: the worklet loaded then, and not before", async () => {
     expect(script.asked.filter((path) => path.includes("heard-voice") || path.endsWith(".mjs"))).to.eql([]);
@@ -233,7 +240,7 @@ describe("embed.js on a page of another site", () => {
     expect(followed).to.equal(false);
     expect(after).to.eql([false, false]);
     expect(script.asked.filter((path) => path.includes("heard-voice") || path.endsWith(".mjs"))).to.have.lengthOf(2);
-  }, 60_000);
+  }, PAGE_MS);
 
   it("loads every chunk, the hearing's model and its worklet from beside the script, and nothing fails but the face that is not there", () => {
     const beside = script.asked.filter((path) => path !== "/embed.js");
@@ -247,6 +254,7 @@ describe("embed.js on a page of another site", () => {
   it("as embed-light.js draws a head by a three.js of its own, refuses a line handed no track and a stream handed no hearer, says a line by a track and follows a voice of the page's own, and loads nothing of the hearing", async () => {
     const before = script.asked.length;
     const light = await browser.newPage({ viewport: { width: 600, height: 600 } });
+    light.setDefaultTimeout(PAGE_MS);
 
     light.on("pageerror", (error) => failures.push(String(error)));
     await light.goto(`${site.origin}/light`);
@@ -290,12 +298,14 @@ describe("embed.js on a page of another site", () => {
     expect(asked.filter((path) => path.includes("embed-light-three-own"))).to.have.lengthOf(1);
     expect(asked.filter((path) => path.includes("heard-") || path.endsWith(".bin") || path.endsWith(".mjs") || path === "/embed.js")).to.eql([]);
     expect(failures.filter((failure) => !failure.includes("/nobody/"))).to.eql([]);
-  }, 60_000);
+  }, PAGE_MS);
 
   for (const [path, shares] of [["/shared", true], ["/shared-oldest", true], ["/shared-outdated", false]] as const) {
     it(`as embed-light.js on ${path} draws a head by ${shares ? "the three.js the page's import map names, its own never fetched" : "its own three.js, the page's being older than a head is drawn with"}`, async () => {
       const [before, three] = [script.asked.length, SHARED_THREE[path]?.three ?? ""];
       const light = await browser.newPage({ viewport: { width: 600, height: 600 } });
+      light.setDefaultTimeout(PAGE_MS);
+    light.setDefaultTimeout(PAGE_MS);
 
       light.on("pageerror", (error) => failures.push(String(error)));
       await light.goto(`${site.origin}${path}`);
@@ -313,7 +323,7 @@ describe("embed.js on a page of another site", () => {
       expect(site.asked).to.include(three);
       expect(script.asked.slice(before).filter((asked) => asked.includes("embed-light-three-own"))).to.have.lengthOf(shares ? 0 : 1);
       expect(failures.filter((failure) => !failure.includes("/nobody/"))).to.eql([]);
-    }, 60_000);
+    }, PAGE_MS);
   }
 });
 
