@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { headMaker, type MadeHead, pasted } from "../../test/support/made-heads.ts";
+import { headMaker, type MadeHead, pasted, rendered } from "../../test/support/made-heads.ts";
 import { openPage } from "../../test/support/page-context.ts";
 import { AddAFace } from "../element.ts";
 import { createFace, type FaceOptions } from "./create-face.ts";
@@ -36,6 +36,16 @@ describe("<add-a-face>", () => {
   it("is defined as the module loads, following every name of a face, its words and its sleep", () => {
     expect(customElements.get("add-a-face")).to.equal(AddAFace);
     expect(AddAFace.observedAttributes).to.have.members(["account", "face", "base", "head", "picture", "alt", "asleep"]);
+  });
+
+  it("shows the face a renderer names, which sets a property where the element has one by a prop's name", async () => {
+    const element = rendered<AddAFace>("add-a-face", { head: "https://cdn.test/head.glb", picture: "https://cdn.test/picture.webp", alt: "A sailor" });
+
+    expect(AddAFace.observedAttributes.filter((name) => name in element)).to.eql([]);
+    expect(made).to.have.lengthOf(1);
+    expect(made[0]?.options).to.include({ head: "https://cdn.test/head.glb", picture: "https://cdn.test/picture.webp", alt: "A sailor" });
+
+    await element.ready;
   });
 
   it("shows the face its account and its key name, in a tree of its own, from the site's own files", async () => {

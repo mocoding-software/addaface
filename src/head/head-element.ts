@@ -32,7 +32,7 @@ export abstract class HeadElement<TSource> extends HTMLElement {
   static hearer: VoiceMaker | undefined = undefined;
 
   protected readonly root: ShadowRoot;
-  protected head: Head | undefined = undefined;
+  protected mounted: Head | undefined = undefined;
   protected held: FaceWeights = {};
   protected followed: readonly [VoiceSource, VoiceMaker | undefined] | undefined = undefined;
   protected shown: string = "";
@@ -56,7 +56,7 @@ export abstract class HeadElement<TSource> extends HTMLElement {
    * @returns A promise of it.
    */
   get ready(): Promise<void> {
-    return this.head?.ready ?? new Promise((resolve) => {
+    return this.mounted?.ready ?? new Promise((resolve) => {
       this.waiting.push(resolve);
     });
   }
@@ -67,7 +67,7 @@ export abstract class HeadElement<TSource> extends HTMLElement {
    * @returns Whether it is.
    */
   get speaking(): boolean {
-    return this.head?.speaking ?? false;
+    return this.mounted?.speaking ?? false;
   }
 
   /**
@@ -80,9 +80,9 @@ export abstract class HeadElement<TSource> extends HTMLElement {
    * @throws Rejects when the browser refuses the sound, there is neither a track nor a maker, or no head to say it.
    */
   async say(audio: ClipSound, track?: TrackSource): Promise<void> {
-    if (this.head === undefined) throw new Error(`<${this.localName}> has nothing to speak with: put it on the page, named whole.`);
+    if (this.mounted === undefined) throw new Error(`<${this.localName}> has nothing to speak with: put it on the page, named whole.`);
 
-    await this.head.say(audio, track ?? (this.constructor as typeof HeadElement).track);
+    await this.mounted.say(audio, track ?? (this.constructor as typeof HeadElement).track);
   }
 
   /**
@@ -103,13 +103,13 @@ export abstract class HeadElement<TSource> extends HTMLElement {
     if (typeof voice !== "function" && heard === undefined) throw new TypeError(NO_HEARER);
 
     this.followed = [voice, heard];
-    await this.head?.follow(voice, heard);
+    await this.mounted?.follow(voice, heard);
   }
 
   /** Ends what the head is saying, and lets go of the voice it follows. */
   stop(): void {
     this.followed = undefined;
-    this.head?.stop();
+    this.mounted?.stop();
   }
 
   /**
@@ -121,7 +121,7 @@ export abstract class HeadElement<TSource> extends HTMLElement {
    */
   hold(weights: FaceWeights): void {
     this.held = { ...weights };
-    this.head?.hold(this.held);
+    this.mounted?.hold(this.held);
   }
 
   /**
@@ -130,7 +130,7 @@ export abstract class HeadElement<TSource> extends HTMLElement {
    * @returns The weights.
    */
   weights(): FaceWeights {
-    return this.head?.weights() ?? {};
+    return this.mounted?.weights() ?? {};
   }
 
   /** Shows the head as the element enters a page; one that was only moved keeps the head it had. */
@@ -152,8 +152,8 @@ export abstract class HeadElement<TSource> extends HTMLElement {
    */
   attributeChangedCallback(name: string, _before: string | null, now: string | null): void {
     if (!SETTING_ATTRIBUTES.includes(name)) queueMicrotask(() => this.show());
-    else if (this.head !== undefined && name === "alt") this.head.alt = now ?? "";
-    else if (this.head !== undefined) this.head.asleep = now !== null;
+    else if (this.mounted !== undefined && name === "alt") this.mounted.alt = now ?? "";
+    else if (this.mounted !== undefined) this.mounted.asleep = now !== null;
   }
 
   /** Brings the head to what the element says: the one it names, or none while it names none or is on no page. */
@@ -163,22 +163,22 @@ export abstract class HeadElement<TSource> extends HTMLElement {
 
     if (shown === this.shown) return;
 
-    this.head?.dispose();
-    this.head = undefined;
+    this.mounted?.dispose();
+    this.mounted = undefined;
     this.shown = shown;
 
     if (source === undefined) return;
 
-    this.head = this.mount(source, {
+    this.mounted = this.mount(source, {
       alt: this.getAttribute("alt") ?? "",
       onSpeaking: () => this.dispatchEvent(new Event(SPEAKING_CHANGE)),
     });
-    this.head.asleep = this.hasAttribute("asleep");
-    this.head.hold(this.held);
+    this.mounted.asleep = this.hasAttribute("asleep");
+    this.mounted.hold(this.held);
 
-    if (this.followed !== undefined) void this.head.follow(...this.followed).catch((error: unknown) => console.error(`<${this.localName}> cannot follow this voice.`, error));
+    if (this.followed !== undefined) void this.mounted.follow(...this.followed).catch((error: unknown) => console.error(`<${this.localName}> cannot follow this voice.`, error));
 
-    for (const settle of this.waiting.splice(0)) settle(this.head.ready);
+    for (const settle of this.waiting.splice(0)) settle(this.mounted.ready);
   }
 
   /**

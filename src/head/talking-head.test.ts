@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { headMaker, type MadeHead, pasted } from "../../test/support/made-heads.ts";
+import { headMaker, type MadeHead, pasted, rendered } from "../../test/support/made-heads.ts";
 import { openPage } from "../../test/support/page-context.ts";
 import { createHead, type HeadOptions } from "./create-head.ts";
 import { SPEAKING_CHANGE, TalkingHead } from "./element.ts";
@@ -43,6 +43,17 @@ describe("<talking-head>", () => {
     expect(made).to.have.lengthOf(1);
     expect(made[0]?.container).to.equal(element.shadowRoot);
     expect(made[0]?.options).to.include({ head: "head.glb", picture: "picture.webp", alt: "A sailor" });
+  });
+
+  it("shows the head a renderer names, which sets a property where the element has one by a prop's name", async () => {
+    const element = rendered<TalkingHead>("talking-head", { head: "head.glb", picture: "picture.webp", alt: "A sailor", asleep: "" });
+
+    expect(TalkingHead.observedAttributes.filter((name) => name in element)).to.eql([]);
+    expect(made).to.have.lengthOf(1);
+    expect(made[0]?.options).to.include({ head: "head.glb", picture: "picture.webp", alt: "A sailor" });
+    expect(made[0]?.head.asleep).to.equal(true);
+
+    await element.ready;
   });
 
   it("waits for both files, `ready` with it", async () => {

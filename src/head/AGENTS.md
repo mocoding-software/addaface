@@ -46,6 +46,8 @@ is what it is handed. The addaface layer and the built script stand on it.
 - **What is held is shown while nothing is said**; a clip moves the head instead for as long as it sounds.
 - **An element's attributes that name the head, changed one after another, are one change**: a microtask later the
   element makes one head. An element only moved in the document keeps the head it had.
+- **No member of an element carries the name of an attribute it follows**: Preact and React 19 set a property where
+  the element has one by a prop's name, and the attribute is then never set. Both elements' suites render one so.
 - `hold()` and `follow()` are the element's: a head not there yet takes what is held and followed once it is, and so
   does the next one; a head that cannot follow says so in the console and is shown all the same.
 - Everything a head holds — the stage, the engine, the sound element, the frame — is freed by `dispose()`.

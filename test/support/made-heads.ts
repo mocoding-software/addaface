@@ -52,3 +52,24 @@ export function pasted<TElement extends HTMLElement>(markup: string, name: strin
 
   return document.querySelector(name) as TElement;
 }
+
+/**
+ * Puts an element on the page as Preact and React 19 do: a property is set where the element has one by a prop's
+ * name, the attribute where it has none.
+ *
+ * @param name - The element.
+ * @param props - What it is rendered with, by name.
+ * @returns The element, on the page.
+ */
+export function rendered<TElement extends HTMLElement>(name: string, props: Readonly<Record<string, string>>): TElement {
+  const element = document.createElement(name) as TElement;
+
+  for (const [prop, value] of Object.entries(props)) {
+    if (prop in element) Reflect.set(element, prop, value);
+    else element.setAttribute(prop, value);
+  }
+
+  document.body.replaceChildren(element);
+
+  return element;
+}
