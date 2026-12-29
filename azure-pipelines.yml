@@ -75,8 +75,7 @@ steps:
       test "v$version" = "$(Build.SourceBranchName)" || { echo "The tag $(Build.SourceBranchName) is not the package's version v$version."; exit 1; }
     displayName: Hold the tag to the version
     condition: and(succeeded(), eq(variables.isRelease, 'true'))
-  # The token is the service connection's, `public-npm` of the Azure DevOps project this pipeline is in: the one the
-  # organisation's other packages are published with. No secret is a variable of the pipeline's.
+  # The credential is the service connection's: no secret is a variable of the pipeline's or a file of the repository's.
   - task: Npm@1
     displayName: Publish to npmjs
     condition: and(succeeded(), eq(variables.isRelease, 'true'))

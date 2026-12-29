@@ -26,8 +26,10 @@ choosing it.
 3. A person pushes the tag `v<x.y.z>`, equal to the version.
 4. Azure DevOps runs `azure-pipelines.yml` over the GitHub repository: every check, a step each — types, lint, the
    unit suites, the build, the built scripts, the stories, the coverage of both runs together —, then — the tag being the version
-   — `npm publish` by the `Npm@1` task with the token of the service connection `public-npm`, then a request to
-   jsDelivr to drop its copy of the range address.
+   — `npm publish` by the `Npm@1` task with the credential of a service connection of the pipeline's project, then a
+   request to jsDelivr to drop its copy of the range address.
+5. The run ends before npmjs shows the version: the registry takes some minutes. `npm view addaface-sdk version` says
+   when it is there.
 
 ## Addresses
 
@@ -48,12 +50,8 @@ choosing it.
 - **The licence is MIT and travels with every release**: `LICENSE` is in the package, and each built script opens
   with a line naming it and the code it bundles.
 
-## Not verified
+## The credential
 
-No run of the pipeline has passed yet, and none has published. It is definition 216 of the project `GitHub` of
-`dev.azure.com/mocoding`, where the service connection `public-npm` is — the one the organisation's other packages
-(`redux-automata`, `eslint-config-mocoding`) were published with, the last in 2022 — and is allowed to use that
-connection at its first run. The connection's token cannot be read back and is not known to be alive: npmjs has since
-retired tokens of its kind, so a new granular one of the npm account that owns the packages, valid 90 days at most,
-may have to be pasted into the connection. The name `addaface-sdk` on npmjs was free on 2026-12-28 and is held by
-nothing until the first release. Say so when asked whether a release works.
+The publishing credential is kept in the pipeline's project, outside this repository: nothing here holds it, reads it
+or describes it, and a guide or a design document never does. A release that fails at `npm publish` is its owner's to
+mend there. `0.0.0-stage` on npmjs is the registry's placeholder from the package's first publication, not a release.

@@ -1,7 +1,6 @@
 # The addaface SDK
 
-**Status: built and checked on this machine; not released.** Not implemented, each marked where it is stated: the
-package on npmjs, a run of the pipeline, and the site's side.
+**Status: released, 1.0.0 on npmjs.** Not implemented, marked where it is stated: the site's side.
 
 ## Summary
 
@@ -24,8 +23,6 @@ from jsDelivr and unpkg; the faces' host is `cdn.addaface.com`; pipelines run on
 
 - **MIT asks for no link.** "Created with addaface.com" is kept by the site's terms alone, for the faces made there:
   the generic head shows any face's two files with no link, from the same script, and a fork may drop it.
-- The name `addaface-sdk` is free on npmjs, asked of the registry on 2026-12-28. Nothing holds it until the first
-  release is published.
 
 Calls made by the author, each open to correction: the generic element's name, `<talking-head>`; `embed.js` defines
 both elements; both React components are here; the docs give the jsDelivr address rather than the site's; a track maker is a
@@ -151,7 +148,7 @@ One package. No entry but `./react` imports a renderer, and no module reads a br
 | `unpkg.com/addaface-sdk@1/dist/embed.js` | The same files from a second CDN | As unpkg resolves the range |
 | `addaface.com/embed.js` | One line importing the first address | With it |
 
-- **Not implemented: any of these addresses.** The package is not on npmjs.
+- **Not implemented: `addaface.com/embed.js` as that one line**, the site's side below. The other addresses answer.
 - The version is `package.json`'s. A published version never changes: the registry refuses it.
 - A release that is wrong is followed by a patch; a range address is never turned back to an earlier one.
 - **A tag pasted before this package keeps working**: `addaface.com/embed.js` stays an address, and a tag naming `head`
@@ -182,13 +179,11 @@ none is a character of another product's, and none shows a real person. They are
 
 Azure DevOps runs the pipeline, from `azure-pipelines.yml` here, over this repository on GitHub. A pull request runs
 every step. A tag `v<x.y.z>` equal to the package's version runs them, publishes to npmjs by the `Npm@1` task with the
-token of the service connection `public-npm` — in the project `GitHub` of `dev.azure.com/mocoding`, the connection the
-organisation's other packages are published with, so no secret is a variable of the pipeline's — and asks jsDelivr to
-drop its copy of the range addresses. GitHub runs nothing. The pipeline is definition 216 of that project; each
-check is a step of its own, the quick ones first and the stories last, the two test runs' reports merged into one
-coverage held to the floor. Its machine draws in software on two cores, some seven times slower than a laptop, which
-the stories' waits allow for. **Not implemented: a release through it.** No run of it has passed yet, and none has
-published.
+credential of a service connection of the pipeline's project — so no secret is a variable of the pipeline's or a file
+here — and asks jsDelivr to drop its copy of the range addresses. GitHub runs nothing. The pipeline is the one the
+badges of `README.md` link; each check is a step of its own, the quick ones first and the stories last, the two test
+runs' reports merged into one coverage held to the floor. Its machine draws in software on two cores, some seven times
+slower than a laptop, which the stories' waits allow for.
 
 ## The site's side
 
