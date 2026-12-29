@@ -12,7 +12,7 @@ by pushing a tag. Never tag, push or publish unasked.
 
 | The change | Version |
 |---|---|
-| Removes or renames an export of `.`, `./element`, `./head`, `./head/element`, `./account`, `./react`, `./hearing`; an attribute, an event, an error `code`; changes what one does; changes the account key or a face's paths; drops a browser; raises the floor of `three`'s peer range | major |
+| Removes or renames an export of `.`, `./element`, `./head`, `./head/element`, `./account`, `./react`, `./hearing`, `./hearing/track`, `./hearing/voice`; an attribute, an event, an error `code`; changes what one does; changes the account key or a face's paths; drops a browser; raises the floor of `three`'s peer range | major |
 | Adds an export, an attribute, an option; changes `./player/*` or `./morph/*` in any way | minor |
 | Fixes behaviour to what was documented; a dependency's patch | patch |
 

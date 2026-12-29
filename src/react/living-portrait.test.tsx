@@ -27,6 +27,12 @@ describe("LivingPortrait on the server", () => {
     expect(painting?.getAttribute("src")).to.equal("/colin.webp");
     expect(painting?.getAttribute("alt")).to.equal("Colin Marsh");
     expect(document.querySelector("canvas")?.style.visibility).to.equal("hidden");
-    expect([painting?.parentElement?.className, painting?.parentElement?.style.position]).to.eql(["w-90", "relative"]);
+    expect(painting?.parentElement?.style.position).to.equal("relative");
+  });
+
+  it("leaves its own box to the page's class, with no style of its own on it: the painting's frame is within", () => {
+    const box = document.querySelector("img")?.parentElement?.parentElement;
+
+    expect([box?.className, box?.getAttribute("style")]).to.eql(["w-90", null]);
   });
 });

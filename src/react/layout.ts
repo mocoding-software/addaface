@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
-/** The portrait's box: what the canvas is laid over. */
-export const FRAME: CSSProperties = { position: "relative" };
+/** The painting's frame, within the portrait's own box and as wide: what the canvas is laid over. */
+export const FRAME: CSSProperties = { position: "relative", width: "100%" };
 
 /** The painting, as wide as the box and as tall as its own proportions make it. */
 export const PICTURE: CSSProperties = { display: "block", width: "100%" };

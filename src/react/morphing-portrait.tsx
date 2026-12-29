@@ -41,7 +41,7 @@ export type MorphingPortraitProps = {
   readonly morph?: number;
   /** Cuts from face to face and stills the idle motion; read from `prefers-reduced-motion` when not given. */
   readonly reducedMotion?: boolean;
-  /** Appended to the portrait's classes: its width, as the painting's. */
+  /** The class of the portrait's own box, which carries no style of the component's: its width, its place. */
   readonly className?: string;
   /** Receives the portrait's handle whenever it changes: a page has it speak through it. */
   readonly onHandle?: (handle: MorphingPortraitHandle) => void;
@@ -67,10 +67,12 @@ export const MorphingPortrait: FC<MorphingPortraitProps> = (props) => {
   }, [handle, onHandle]);
 
   return (
-    <div className={className} style={FRAME}>
-      <img src={faces[0]?.painting} alt={faces[handle.index]?.alt ?? ""} style={PICTURE} />
-      <canvas key={`${cycle} ${filesOf(faces)}`} ref={canvas} aria-hidden="true" style={handle.status === "ready" ? CANVAS : HIDDEN} />
-      {audio === undefined ? null : <audio key={cycle ? audio : "lines"} ref={sound} src={audio} preload={cycle ? "auto" : "none"} loop={cycle} onPlay={onSound} onPause={onSound} onEnded={onEnded} />}
+    <div className={className}>
+      <div style={FRAME}>
+        <img src={faces[0]?.painting} alt={faces[handle.index]?.alt ?? ""} style={PICTURE} />
+        <canvas key={`${cycle} ${filesOf(faces)}`} ref={canvas} aria-hidden="true" style={handle.status === "ready" ? CANVAS : HIDDEN} />
+        {audio === undefined ? null : <audio key={cycle ? audio : "lines"} ref={sound} src={audio} preload={cycle ? "auto" : "none"} loop={cycle} onPlay={onSound} onPause={onSound} onEnded={onEnded} />}
+      </div>
     </div>
   );
 };

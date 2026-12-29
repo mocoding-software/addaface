@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -69,6 +70,14 @@ describe("the built package", () => {
     }
   });
 
+  it("is imported by Node, where there is no browser, through every entry but the two that define elements", () => {
+    const entries = Object.entries(MANIFEST.exports).flatMap(([entry, target]) => typeof target === "string" || entry.includes("*") || entry.endsWith("/element") ? [] : [target.default]);
+    const script = `await Promise.all(${JSON.stringify(entries)}.map((entry) => import(entry)));`;
+
+    expect(entries.toSorted()).to.eql(["./dist/account.js", "./dist/head.js", "./dist/hearing.js", "./dist/hearing/track.js", "./dist/hearing/voice.js", "./dist/index.js", "./dist/react.js"]);
+    expect(() => execFileSync(process.execPath, ["--input-type=module", "--eval", script], { cwd: ROOT, stdio: "pipe" })).not.to.throw();
+  });
+
   it("names no source file in a declaration", () => {
     const naming = globSync("dist/**/*.d.ts", { cwd: ROOT }).filter((file) => /from "\.{1,2}\/[^"]*\.tsx?"/u.test(readFileSync(`${ROOT}${file}`, "utf8")));
 
@@ -86,6 +95,15 @@ describe("the built package", () => {
     expect(readFileSync(`${ROOT}dist/hearing/heard-voice.js`, "utf8")).to.match(/new URL\("\.\.\/assets\/headworklet\.min-[\w-]+\.mjs", import\.meta\.url\)/u);
 
     for (const entry of ["index", "head", "account", "element", "head/element", "react"]) expect(staticGraphOf(`dist/${entry}.js`).filter((file) => /portrait-stage|morphing-stage|hearing/u.test(file)), entry).to.eql([]);
+  });
+
+  it("keeps the worklet out of a build that hears tracks alone: of the hearing's entries, the track's reaches no module naming it", () => {
+    const naming = (entry: string): ReadonlyArray<string> => staticGraphOf(`dist/${entry}.js`).filter((file) => readFileSync(`${ROOT}${file}`, "utf8").includes("headworklet")).toSorted();
+
+    expect(naming("hearing/track")).to.eql([]);
+    expect(naming("hearing/voice")).to.eql(["dist/hearing/heard-voice.js"]);
+    expect(naming("hearing")).to.eql(["dist/hearing/heard-voice.js"]);
+    expect(staticGraphOf("dist/hearing/track.js")).to.include("dist/hearing/model.js");
   });
 
   it("leaves the lip-sync library to whoever hears with it: an optional peer the hearing's modules alone import", () => {

@@ -25,8 +25,8 @@ neither until you hand one over.
 | Two files of your own, any host | `<talking-head picture head>`, or `createHead` | `addaface-sdk/head/element`, `addaface-sdk/head` |
 | A React app | `LivingPortrait`, `MorphingPortrait` | `addaface-sdk/react` |
 | A page, no build, that draws with three.js itself | The lighter script: it takes three.js from the page's import map | `…/dist/embed-light.js` |
-| A sound with no recorded track, from a bundler | `heardTrack`, handed to `say`, a clip or a head | `addaface-sdk/hearing` (install `@met4citizen/headaudio`) |
-| A voice SDK's stream or element, from a bundler | `heardVoice`, handed to `follow` or a head | `addaface-sdk/hearing` |
+| A sound with no recorded track, from a bundler | `heardTrack`, handed to `say`, a clip or a head | `addaface-sdk/hearing/track` (install `@met4citizen/headaudio`) |
+| A voice SDK's stream or element, from a bundler | `heardVoice`, handed to `follow` or a head | `addaface-sdk/hearing/voice` |
 | A server that makes tags or stores faces | The account key and the paths | `addaface-sdk/account` |
 
 `addaface-sdk`, `/head`, `/account`, `/react` and `/hearing` are safe to import where there is no browser; the two
@@ -144,7 +144,7 @@ nothing of `./player/*` statically to keep it so.
 Two ways to have one, and `say` takes either; from a bundler nothing hears unless you compose it in:
 
 ```ts
-import { heardTrack } from "addaface-sdk/hearing";   // pnpm add @met4citizen/headaudio
+import { heardTrack } from "addaface-sdk/hearing/track";   // pnpm add @met4citizen/headaudio
 
 const face = createFace(container, { account, face: key, track: heardTrack });  // composed in: say(audio) hears
 
@@ -154,7 +154,9 @@ await face.say(audio, await heardTrack(audio));                 // or made ahead
 ```
 
 A heard track is the visemes in the sound: one shape at a time, no brow, no blink. HeadAudio is an optional peer
-dependency — an app that never imports `./hearing` neither installs nor bundles it. A track maker of one's own is any
+dependency — an app that never imports `./hearing` neither installs nor bundles it. `./hearing` holds both makers;
+import each from its own entry, `./hearing/track` and `./hearing/voice`: a bundler ships HeadAudio's worklet, 13 kB,
+for every module it reads that names it, used or not, and only the voice's does. A track maker of one's own is any
 `(sound: Blob | string) => Promise<PortraitTrack>`: a server that answers the track, a cache.
 
 ## A voice the page plays
@@ -162,7 +164,7 @@ dependency — an app that never imports `./hearing` neither installs nor bundle
 `follow` moves the mouth with a sound the page plays itself — what a voice SDK hands over —, and `stop` lets it go:
 
 ```ts
-import { heardVoice } from "addaface-sdk/hearing";   // pnpm add @met4citizen/headaudio
+import { heardVoice } from "addaface-sdk/hearing/voice";   // pnpm add @met4citizen/headaudio
 
 const face = createFace(container, { account, face: key, hearer: heardVoice });  // composed in: follow(stream) hears
 
@@ -213,7 +215,7 @@ const [portrait, setPortrait] = useState<LivingPortraitHandle | undefined>(undef
 | `voice` | A sound the page plays itself: a function answering what it asks of the face now, none while silent. |
 | `asleep`, `reducedMotion` | Stand it still; no idle motion (read from `prefers-reduced-motion` when not given). |
 | `onHandle` | The handle whenever it changes: `status` (`loading`, `ready`, `failed`), `failure`, `targets`, `speaking`, `speak()`, `stop()`, `face()`. Pass a state setter. |
-| `className` | The page's own class, for its width. The package ships no stylesheet. |
+| `className` | The page's own class, for its width and its place: the box it is on carries no style of the package's, which ships no stylesheet. The painting and its canvas are in a frame within. |
 
 - The picture is in the server's markup; the head loads after mount. Call `speak()` inside a press, and `try` it.
 - A press that picks the line it speaks sets the line and speaks from the layout effect of that render: the portrait

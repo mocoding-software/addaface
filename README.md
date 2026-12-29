@@ -81,9 +81,9 @@ import "addaface-sdk/element";                    // defines <add-a-face>
 import "addaface-sdk/head/element";               // defines <talking-head>
 import { LivingPortrait, MorphingPortrait } from "addaface-sdk/react";  // React 18 or later, your own
 import { folderOf, picturePath } from "addaface-sdk/account";          // a server's: the key, the paths
-import { heardTrack } from "addaface-sdk/hearing";                     // a track heard in a sound; pnpm add @met4citizen/headaudio
+import { heardTrack } from "addaface-sdk/hearing/track";               // a track heard in a sound; pnpm add @met4citizen/headaudio
 
-import { heardVoice } from "addaface-sdk/hearing";                     // a voice heard in a stream or an element as it plays
+import { heardVoice } from "addaface-sdk/hearing/voice";               // a voice heard in a stream or an element as it plays
 
 createHead(container, { picture, head, track: heardTrack, hearer: heardVoice });   // from npm nothing hears unless composed in
 ```

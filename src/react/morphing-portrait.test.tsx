@@ -32,7 +32,8 @@ describe("MorphingPortrait on the server", () => {
 
     expect(paintings.map((painting) => [painting.getAttribute("src"), painting.getAttribute("alt")])).to.eql([["/colin.webp", "Colin Marsh"]]);
     expect(document.querySelector("canvas")?.style.visibility).to.equal("hidden");
-    expect([paintings[0]?.parentElement?.className, paintings[0]?.parentElement?.style.position]).to.eql(["w-90", "relative"]);
+    expect(paintings[0]?.parentElement?.style.position).to.equal("relative");
+    expect([paintings[0]?.parentElement?.parentElement?.className, paintings[0]?.parentElement?.parentElement?.getAttribute("style")]).to.eql(["w-90", null]);
   });
 
   it("holds a line for one sound element to say once, silent until asked, though the first face has none", () => {

@@ -9,7 +9,7 @@ export type LivingPortraitProps = UseLivingPortraitOptions & {
   readonly alt: string;
   /** Receives the portrait's handle whenever it changes: a page speaks the clip through it. */
   readonly onHandle?: (handle: LivingPortraitHandle) => void;
-  /** Appended to the portrait's classes: its width, as the painting's. */
+  /** The class of the portrait's own box, which carries no style of the component's: its width, its place. */
   readonly className?: string;
 };
 
@@ -34,10 +34,12 @@ export const LivingPortrait: FC<LivingPortraitProps> = (props) => {
   }, [handle, onHandle]);
 
   return (
-    <div className={className} style={FRAME}>
-      <img src={painting} alt={alt} style={PICTURE} />
-      <canvas key={`${head} ${painting}`} ref={canvas} aria-hidden="true" style={handle.status === "ready" ? CANVAS : HIDDEN} />
-      {clip === undefined ? null : <audio key={clip.audio} ref={sound} src={clip.audio} preload="auto" onPlay={onSound} onPause={onSound} onEnded={onSound} />}
+    <div className={className}>
+      <div style={FRAME}>
+        <img src={painting} alt={alt} style={PICTURE} />
+        <canvas key={`${head} ${painting}`} ref={canvas} aria-hidden="true" style={handle.status === "ready" ? CANVAS : HIDDEN} />
+        {clip === undefined ? null : <audio key={clip.audio} ref={sound} src={clip.audio} preload="auto" onPlay={onSound} onPause={onSound} onEnded={onSound} />}
+      </div>
     </div>
   );
 };

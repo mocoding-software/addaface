@@ -1,5 +1,3 @@
-import { HeadAudio } from "@met4citizen/headaudio/modules/headaudio.mjs";
-
 import type { FaceWeights } from "../player/face-weights.ts";
 import type { HeardVoice, LiveSound } from "../player/voice.ts";
 import { connectLive } from "./live-source.ts";
@@ -24,7 +22,7 @@ let listening: Promise<AudioContext> | undefined = undefined;
  * @throws Rejects when the worklet or the model cannot be loaded, or the stream has no sound in it.
  */
 export async function heardVoice(sound: LiveSound): Promise<HeardVoice> {
-  const context = await listeningContext();
+  const [context, { HeadAudio }] = await Promise.all([listeningContext(), import("@met4citizen/headaudio/modules/headaudio.mjs")]);
   const node = new HeadAudio(context);
   const levels = new Map<string, number>();
   let read: number | undefined = undefined;

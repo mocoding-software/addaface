@@ -64,10 +64,12 @@ One package. No entry but `./react` imports a renderer, and no module reads a br
 | `./account` | `newEmbedSecret`, `folderOf`, `tagAccount`, `readTagAccount`, `picturePath`, `headPath` | browser and Node | the version's |
 | `./react` | `LivingPortrait`, `MorphingPortrait` and their handles | browser, and a server's render | the version's |
 | `./hearing` | `heardTrack`, `trackFromSound`: a track heard in a sound; `heardVoice`: a voice heard in one as it plays | browser; imported safely on a server | the version's |
+| `./hearing/track` | `heardTrack`, `trackFromSound`, alone: a build that follows no voice ships no worklet | browser; imported safely on a server | the version's |
+| `./hearing/voice` | `heardVoice`, alone | browser; imported safely on a server | the version's |
 | `./player/*` | A module each: `portrait-stage`, `portrait-engine`, `idle-motion`, `track`, `load-track`, … | browser; the pure modules anywhere | none |
 | `./morph/*` | A module each: `morphing-stage`, `face-reel`, `recital`, `faces-ahead`, `head-shape`, `painting-warp` | browser; the pure modules anywhere | none |
 
-- **The version's promise covers the first seven entries and both tags' attributes.** `./player/*` and `./morph/*` are
+- **The version's promise covers the first nine entries and both tags' attributes.** `./player/*` and `./morph/*` are
   what the layers are built on, exported as they are, a module a path, so one that imports three.js is reached by
   `import()` as the package itself reaches it: a minor release may change them, so a consumer of either pins an exact
   version.
@@ -213,6 +215,10 @@ slower than a laptop, which the stories' waits allow for.
 - **One script, and the hearing a second one a page imports `heardTrack` from.** The script carries nothing unused.
   Neither OpenAI's realtime voice nor ElevenLabs' speech comes with mouth shapes, so nearly every page hears: a tag
   that speaks only after a second import is the wrong default, and `embed-light.js` serves the page that does not.
+- **`./hearing` as the one entry of both makers.** One import to name. A bundler ships a file named by
+  `new URL(…, import.meta.url)` for every module it reads, before it drops the ones unused: a build that hears tracks
+  alone then carries HeadAudio's worklet, 13 kB no page loads. `./hearing/track` and `./hearing/voice` are a maker
+  each, and `./hearing` stays, both together.
 - **`three` as a dependency, pinned.** One version, the one tested. An app that draws with another three.js then
   bundles two, some 155 kB gzipped each, and the three.js warning of two copies on a page.
 - **The light script finds three.js on `window`.** Nothing to find: three.js ships modules alone and sets

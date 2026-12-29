@@ -25,7 +25,7 @@ LICENSE                 MIT
 package.json            the manifest: the entries (exports), the peer three, the optional peers react and HeadAudio,
                         the scripts
 src/<entry>.ts          the entries a version promises: index (.), element, head, head/element.ts, account, react,
-                        hearing; embed.ts is what dist/embed.js is built from, embed-light.ts dist/embed-light.js,
+                        hearing, hearing/track.ts, hearing/voice.ts; embed.ts is what dist/embed.js is built from, embed-light.ts dist/embed-light.js,
                         whose build has its stages import three.js from embed-light-three.ts: the page's by its import
                         map, else embed-light-three-own.ts. The only modules that re-export.
 src/player/             the head over its picture: stage, engine, idle motion, tracks                    (AGENTS.md)
@@ -71,8 +71,8 @@ the ones before it in its row, and `test/layers.test.ts` fails a change that bre
   floor is `OLDEST_REVISION` of `src/embed-light-three.ts`, and `test/package.test.ts` draws a head with that revision.
 - **A clip always has a track, and how one is made is composed in**: `say` and a clip take recorded frames or a
   `TrackMaker`, and a head or a page may be made with a maker for the clips handed none (`HeadSetting.track`,
-  `HeadElement.track`). HeadAudio is an optional peer dependency that `src/hearing/` alone imports; only the entry
-  `./hearing` and `src/embed.ts` reach that folder, the second by `import()`.
+  `HeadElement.track`). HeadAudio is an optional peer dependency that `src/hearing/` alone imports; only the entries
+  `./hearing`, `./hearing/track` and `./hearing/voice` and `src/embed.ts` reach that folder, the last by `import()`.
 - **A voice is followed the same way**: `follow` takes a function answering the weights, or a stream or an element
   and a `VoiceMaker` that hears it (`HeadSetting.hearer`, `HeadElement.hearer`). No vendor's SDK is imported.
 - **Two scripts**: `dist/embed.js` makes the hearing the page's maker and hearer, loaded as the first clip with no
@@ -86,8 +86,8 @@ the ones before it in its row, and `test/layers.test.ts` fails a change that bre
 - **A stage imports of three.js only names `src/embed-light-three-own.ts` re-exports and `src/embed-light-three.ts`
   exports again**: the light script's build fails on one that is missing.
 - **Every export has a doc comment**, at most five lines of prose, present tense; no comment inside a function body.
-- **The version's promise** covers `.`, `./element`, `./head`, `./head/element`, `./account`, `./react`, `./hearing`
-  and both tags' attributes. `./player/*` and `./morph/*` are exported as they are and may change in a minor release.
+- **The version's promise** covers `.`, `./element`, `./head`, `./head/element`, `./account`, `./react`, `./hearing`,
+  `./hearing/track`, `./hearing/voice` and both tags' attributes. `./player/*` and `./morph/*` are exported as they are and may change in a minor release.
 - **The link "Created with addaface.com" is not held by code, nor by the licence**: the generic head shows any face
   without it, and MIT asks for no link. The site's terms hold it, for the faces made there.
 - **The package is `addaface-sdk`, unscoped, under the MIT licence** (`LICENSE`): both the owner's decisions.

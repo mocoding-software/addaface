@@ -15,13 +15,14 @@ description: The rules every change in the addaface SDK follows — read the fol
 ## Do
 
 - **Import relatively, with the extension**: `import { weightsAt } from "../player/track.ts"`. Only the entry modules
-  (`src/index.ts`, `element.ts`, `head.ts`, `head/element.ts`, `account.ts`, `react.ts`, `hearing.ts`) re-export.
+  (`src/index.ts`, `element.ts`, `head.ts`, `head/element.ts`, `account.ts`, `react.ts`, `hearing.ts`,
+  `hearing/track.ts`, `hearing/voice.ts`) re-export.
 - **Reach `three` by `import()`**, from the function that first needs it — never statically from a module an entry
   loads. A stage that imports a new name of three.js adds it to `src/embed-light-three-own.ts` and
   `src/embed-light-three.ts`, which hand the light script the page's three.js or its own.
 - **Never import `src/hearing/` or HeadAudio from another folder.** A clip is always handed its track; hearing one is
   a strategy a page passes in (`TrackMaker`), as hearing a voice in a stream is (`VoiceMaker`), and HeadAudio an
-  optional peer only `./hearing` reaches. Import no voice vendor's SDK: a page hands `follow` what its SDK gives it.
+  optional peer only `./hearing` and its two parts reach. Import no voice vendor's SDK: a page hands `follow` what its SDK gives it.
 - **Read `document`, `window`, `customElements` inside a function**, never at a module's top level; the two `element`
   entries are the exception.
 - **Document every export**: a doc comment of at most five lines, present tense, saying what it is for; `@param`,
@@ -34,7 +35,8 @@ description: The rules every change in the addaface SDK follows — read the fol
 
 ## A change to what a version promises
 
-`.`, `./element`, `./head`, `./head/element`, `./account`, `./react`, `./hearing` and both tags' attributes are promised: removing
+`.`, `./element`, `./head`, `./head/element`, `./account`, `./react`, `./hearing`, `./hearing/track`, `./hearing/voice`
+and both tags' attributes are promised: removing
 or renaming an export, an attribute, an event or an error `code`, or changing what one does, is a major version. Adding
 one is a minor. `./player/*` and `./morph/*` may change in a minor. The account key and a face's paths (`src/account`)
 are a contract with every tag ever pasted: do not change them.

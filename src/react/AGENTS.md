@@ -23,7 +23,9 @@ hands its page a handle. It knows no account and shows no link; it draws no butt
   elements, where a component's are the renderer's.
 - **The painting is in the server's markup**, so nothing flashes; the stage is `import()`ed from an effect, so a page's
   first chunk holds no three.js. A head that fails leaves the painting, `status` `failed`.
-- **Layout is inline** (`layout.ts`): the package ships no stylesheet. `className` is the page's, for the width.
+- **Layout is inline** (`layout.ts`), on what is within the portrait's own box: the package ships no stylesheet, and
+  an inline style beats a class. The box itself carries the page's `className` and no style, so a class sets its
+  width and its place; the painting's frame, which the canvas is laid over, is the one element in it.
 - **A new head gets a new `<canvas>`** (its `key` is the files): a WebGL context given up does not come back.
 - **`speak()` is called inside a press**; one sound element says every line of a morphing portrait, so that press is
   the only one a browser asks for, Safari included.

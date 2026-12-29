@@ -17,13 +17,18 @@ HeadAudio, an optional peer dependency. No other folder imports it: a page that 
 | `MODEL_URL` | `model.ts` | The model both hear by. |
 | — | `headaudio.d.ts` | The parts of `@met4citizen/headaudio` read here, typed. |
 | `heardTrack`, `MOST_ADDRESSES` | `heard-tracks.ts` | A sound heard once however often it is said on a page: by its file, or by its address, the 32 asked for last. A `TrackMaker`. |
+| — | `track.ts`, `voice.ts` | The entries `./hearing/track` and `./hearing/voice`: a maker each, re-exported. |
 | `visemeTrack`, `HeardViseme`, `VISEMES` | `viseme-track.ts` | The visemes heard, as frames: each held, raised and crossed as HeadAudio animates them. |
 
 ## Invariants
 
-- **No folder imports this one**; of the entries, `src/hearing.ts` re-exports it and `src/embed.ts` reaches it by
-  `import()`, as the page's maker. `@met4citizen/headaudio` is imported here alone (`test/layers.test.ts`). The
+- **No folder imports this one**; of the entries, `src/hearing.ts` re-exports it, `track.ts` and `voice.ts` here a
+  maker each, and `src/embed.ts` reaches it by `import()`, as the page's maker. **`track.ts` reaches no module that
+  names the worklet**: a bundler ships a file named by `new URL` for every module it reads, used or not. `@met4citizen/headaudio` is imported here alone (`test/layers.test.ts`). The
   library is an optional peer: an app that imports `./hearing` installs it.
+- **The entry is imported where there is no browser**, as every entry but the elements' is: HeadAudio's node, a class
+  over `AudioWorkletNode`, is `import()`ed as a voice is heard, never as a module loads. `test/package.test.ts` has
+  Node import the built entry.
 - **`heardVoice` is a `VoiceMaker`** (`src/player/voice.ts`): its voice moves HeadAudio's weights on by the time since
   it was last read, so it needs no frame loop of its own, and answers none once every viseme is back at rest. `close`
   disconnects the sound and stops the node; the context stays, one for the page, its worklet registered once.
