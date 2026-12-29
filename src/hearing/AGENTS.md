@@ -28,7 +28,9 @@ HeadAudio, an optional peer dependency. No other folder imports it: a page that 
   it was last read, so it needs no frame loop of its own, and answers none once every viseme is back at rest. `close`
   disconnects the sound and stops the node; the context stays, one for the page, its worklet registered once.
 - **An element is connected by what it plays**: the stream it was given (`srcObject`), else one captured of it, read
-  again each time it starts playing, so it is followed from before a call connects and through its next sound. Where a
+  again each time it starts playing, so it is followed from before a call connects and through its next sound. A
+  stream given is connected once; **a captured one is captured anew at every `playing`**: Chromium lets a capture fall
+  silent, its track still live and no event sent, once the element seeks or loops. Where a
   browser captures none (Safari), the element is routed through the context and on to the speakers, once for good.
   Not verified: any of it outside Chromium.
 - **The context is asked to run as a sound is followed**; a browser grants it after a press alone, and the mouth stays

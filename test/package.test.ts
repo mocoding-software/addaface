@@ -25,6 +25,16 @@ const SHARED_THREE: Readonly<Record<string, { readonly three: string; readonly a
   "/shared-outdated": { three: "/outdated/three.js", addons: "/outdated/addons/" },
 };
 
+/** A head's element, as a page drives it. */
+type HeadTag = HTMLElement & {
+  readonly ready: Promise<void>;
+  readonly speaking: boolean;
+  say(audio: string, track?: unknown): Promise<void>;
+  follow(voice: unknown): Promise<void>;
+  stop(): void;
+  weights(): Record<string, number>;
+};
+
 /**
  * How long a step on a page may take, in milliseconds: a pipeline's machine draws a head in software on two cores,
  * several times slower than a laptop.
@@ -193,26 +203,31 @@ describe("embed.js on a page of another site", () => {
     expect(await shown("missing")).to.eql({ canvas: false, link: "Created with addaface.com", refused: "not_found" });
   }, PAGE_MS);
 
+  // The line is said over and over, the other faces asleep: on a pipeline's machine the track is heard, and a frame
+  // drawn, only after two seconds of sound are over.
   it("has a head say a line handed no track, by one heard in its sound: the hearing loaded then, and not before", async () => {
     const spoke = await page.evaluate(async (line) => {
-      const head = document.querySelector("#head") as HTMLElement & { say: (audio: string) => Promise<void>; speaking: boolean; };
+      const head = document.querySelector("#head") as HeadTag;
 
+      for (const other of document.querySelectorAll("add-a-face")) other.setAttribute("asleep", "");
+
+      Object.assign(head.shadowRoot?.querySelector("audio") ?? {}, { loop: true });
       await head.say(line);
 
       return head.speaking;
     }, `${faces.origin}/lines/otto.mp3`);
 
-    await page.waitForFunction(() => Object.keys((document.querySelector("#head") as HTMLElement & { weights: () => Record<string, number>; }).weights()).some((name) => name.startsWith("viseme_")));
+    await page.waitForFunction(() => Object.keys((document.querySelector("#head") as HeadTag).weights()).some((name) => name.startsWith("viseme_")));
 
     expect(spoke).to.equal(true);
     expect(script.asked.some((path) => path.includes("heard-tracks"))).to.equal(true);
   }, PAGE_MS);
 
-  it("has a head follow a sound the page plays in an element of its own, heard as it plays: the worklet loaded then, and not before", async () => {
+  it("has a head follow a sound the page plays over and over in an element of its own, heard as it plays, whichever round it is in: the worklet loaded then, and not before", async () => {
     expect(script.asked.filter((path) => path.includes("heard-voice") || path.endsWith(".mjs"))).to.eql([]);
 
     const followed = await page.evaluate(async (line) => {
-      const head = document.querySelector("#head") as HTMLElement & { follow: (voice: HTMLAudioElement) => Promise<void>; stop: () => void; speaking: boolean; };
+      const head = document.querySelector("#head") as HeadTag;
       const call = Object.assign(new Audio(), { crossOrigin: "anonymous", loop: true, src: line });
 
       head.stop();
@@ -224,13 +239,13 @@ describe("embed.js on a page of another site", () => {
     }, `${faces.origin}/lines/otto.mp3`);
 
     await page.waitForFunction(() => {
-      const head = document.querySelector("#head") as HTMLElement & { speaking: boolean; weights: () => Record<string, number>; };
+      const head = document.querySelector("#head") as HeadTag;
 
       return head.speaking && Object.keys(head.weights()).some((name) => name.startsWith("viseme_"));
     });
 
     const after = await page.evaluate(async () => {
-      const head = document.querySelector("#head") as HTMLElement & { stop: () => void; speaking: boolean; };
+      const head = document.querySelector("#head") as HeadTag;
 
       head.stop();
 
@@ -259,41 +274,51 @@ describe("embed.js on a page of another site", () => {
     light.on("pageerror", (error) => failures.push(String(error)));
     await light.goto(`${site.origin}/light`);
 
-    const [refused, spoke, jaw, unheard, followed] = await light.evaluate(async (line) => {
-      const head = document.querySelector("#head") as HTMLElement & { ready: Promise<void>; say: (audio: string, track?: unknown) => Promise<void>; follow: (voice: unknown) => Promise<void>; stop: () => void; speaking: boolean; weights: () => Record<string, number>; };
-      const later = async (): Promise<void> => {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 400);
-        });
-      };
+    const refused = await light.evaluate(async (line) => {
+      const head = document.querySelector("#head") as HeadTag;
+      const sound = head.shadowRoot?.querySelector("audio") as HTMLAudioElement;
 
       await head.ready;
+      sound.defaultPlaybackRate = 0;
+      sound.playbackRate = 0;
 
       const bare = await head.say(line).then(() => "", String);
 
       await head.say(line, { fps: 1, names: ["jawOpen"], frames: [[1], [1], [1], [1]] });
-      await later();
 
-      const said = [head.speaking, head.weights().jawOpen ?? 0] as const;
+      return bare;
+    }, `${faces.origin}/lines/otto.mp3`);
+
+    await light.waitForFunction(() => {
+      const head = document.querySelector("#head") as HeadTag;
+
+      return head.speaking && (head.weights().jawOpen ?? 0) > 0.5;
+    });
+
+    const unheard = await light.evaluate(async () => {
+      const head = document.querySelector("#head") as HeadTag;
 
       head.stop();
 
       const stream = await head.follow(new MediaStream()).then(() => "", String);
 
       await head.follow(() => ({ viseme_O: 0.5 }));
-      await later();
 
-      return [bare, ...said, stream, [head.speaking, head.weights().viseme_O ?? 0]] as const;
-    }, `${faces.origin}/lines/otto.mp3`);
+      return stream;
+    });
+
+    await light.waitForFunction(() => {
+      const head = document.querySelector("#head") as HeadTag;
+
+      return head.speaking && head.weights().viseme_O === 0.5 && head.weights().jawOpen === undefined;
+    });
+
     const asked = script.asked.slice(before);
 
     await light.close();
 
     expect(refused).to.include("needs a track");
-    expect(spoke).to.equal(true);
-    expect(jaw).to.be.greaterThan(0.5);
     expect(unheard).to.include("needs a hearer");
-    expect(followed).to.eql([true, 0.5]);
     expect(asked).to.include("/embed-light.js");
     expect(asked.filter((path) => path.includes("embed-light-three-own"))).to.have.lengthOf(1);
     expect(asked.filter((path) => path.includes("heard-") || path.endsWith(".bin") || path.endsWith(".mjs") || path === "/embed.js")).to.eql([]);

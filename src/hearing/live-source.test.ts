@@ -76,7 +76,19 @@ describe("connectLive", () => {
     });
   }
 
-  it("waits for an element that plays nothing yet, connects it as it starts playing, and again only as it plays something else", () => {
+  it("captures an element that plays a file anew each time it starts playing — a capture falls silent once it seeks or loops —, the one before disconnected", () => {
+    const captures = [stream(), stream()];
+    const playing = element({ captureStream: () => captures.shift() ?? stream(0) });
+    const [first, next] = captures;
+
+    connectLive(context, playing, HEARER);
+    playing.dispatchEvent(new Event("playing"));
+    playing.dispatchEvent(new Event("playing"));
+
+    expect(sources.map(({ of, asked }) => [of, asked.length])).to.eql([[first, 2], [next, 1]]);
+  });
+
+  it("waits for an element given a stream with no sound yet, connects it as it starts playing, and again only as it is given another", () => {
     const [first, next] = [stream(), stream()];
     const playing = element({ srcObject: stream(0) });
     const disconnect = connectLive(context, playing, HEARER);

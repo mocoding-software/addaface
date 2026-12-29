@@ -11,8 +11,8 @@ const routed = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
 
 /**
  * Connects a sound as it plays to a node that hears it. A stream is connected as it is. An element is connected by
- * what it plays — the stream it was given, else one captured of it — and again as it starts playing something else;
- * where a browser captures none, its sound is routed through the context, and on to the speakers.
+ * what it plays — the stream it was given, else one captured of it — and again each time it starts playing; where a
+ * browser captures none, its sound is routed through the context, and on to the speakers.
  *
  * @param context - The context the node is in.
  * @param sound - The stream, or the element.
@@ -29,7 +29,9 @@ export function connectLive(context: AudioContext, sound: LiveSound, hearer: Aud
 }
 
 /**
- * Connects what an element plays, and what it plays next: read as it is connected and each time it starts playing.
+ * Connects what an element plays, and what it plays next: read as it is connected and each time it starts playing. A
+ * stream it was given is connected once for all its plays; a stream captured of it is captured anew each time, since
+ * a browser lets one fall silent, with no word of it, once the element seeks, loops or is given another file.
  *
  * @param context - The context the node is in.
  * @param element - The element.
@@ -41,13 +43,13 @@ function connectPlayed(context: AudioContext, element: HTMLMediaElement, hearer:
   let disconnect: (() => void) | undefined = undefined;
 
   const follow = (): void => {
-    const playing = element.srcObject ?? element.currentSrc;
-    const stream = isStream(element.srcObject) ? element.srcObject : captureOf(element)?.call(element);
+    const given = isStream(element.srcObject) ? element.srcObject : undefined;
+    const stream = given ?? captureOf(element)?.call(element);
 
-    if (playing === played || stream === undefined || stream.getAudioTracks().length === 0) return;
+    if ((given !== undefined && given === played) || stream === undefined || stream.getAudioTracks().length === 0) return;
 
     disconnect?.();
-    played = playing;
+    played = given;
     disconnect = connected(context.createMediaStreamSource(stream), hearer);
   };
 

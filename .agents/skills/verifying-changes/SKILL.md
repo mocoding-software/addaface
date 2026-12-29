@@ -31,6 +31,13 @@ pnpm example                                                           # the bui
 
 ## Reading a failure
 
+- **A suite passes here and fails in the pipeline**: reproduce it before guessing, in a container as slow and as
+  deaf as the pipeline's machine — two cores, no sound device:
+  `docker run -d --name ci --cpus=2 -v "$PWD":/host:ro mcr.microsoft.com/playwright:v1.63.0-noble sleep infinity`,
+  then copy the repository in without `node_modules`, `pnpm install --frozen-lockfile` and run the step.
+- **A sound test waits forever there**: a clip of two seconds is over before its track is heard and a frame drawn.
+  Have the clip loop, or hold it (`playbackRate = 0`), and wait for the mouth with `waitForFunction`, never for a
+  fixed time. `test/support/static-server.ts` answers no byte ranges, so a sound served by it cannot be sought.
 - **A story passes here and times out in the pipeline**: its machine draws in software on two cores, some seven times
   slower. Wait for what the story needs with `waitFor` and one of the stories' budgets (`HEAD_LOADS_MS`,
   `MOUTH_HEARD_MS`, `TURNS_MS`) — never for a count of frames or a fixed time — and read nothing right after a wait
