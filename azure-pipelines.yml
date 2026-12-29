@@ -18,10 +18,7 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  # A variable group holding NPM_TOKEN, a secret: an automation token of the npmjs organisation.
-  - group: addaface-sdk-release
-  - name: isRelease
-    value: $[startsWith(variables['Build.SourceBranch'], 'refs/tags/v')]
+  isRelease: $[startsWith(variables['Build.SourceBranch'], 'refs/tags/v')]
 
 steps:
   - checkout: self
@@ -55,14 +52,15 @@ steps:
       test "v$version" = "$(Build.SourceBranchName)" || { echo "The tag $(Build.SourceBranchName) is not the package's version v$version."; exit 1; }
     displayName: Hold the tag to the version
     condition: and(succeeded(), eq(variables.isRelease, 'true'))
-  - script: |
-      set -e
-      echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "$(Agent.TempDirectory)/.npmrc"
-      npm publish --userconfig "$(Agent.TempDirectory)/.npmrc"
+  # The token is the service connection's, `public-npm` of the Azure DevOps project this pipeline is in: the one the
+  # organisation's other packages are published with. No secret is a variable of the pipeline's.
+  - task: Npm@1
     displayName: Publish to npmjs
     condition: and(succeeded(), eq(variables.isRelease, 'true'))
-    env:
-      NPM_TOKEN: $(NPM_TOKEN)
+    inputs:
+      command: custom
+      customCommand: publish
+      customEndpoint: public-npm
   # jsDelivr keeps a range address for days: asking it to drop its copy brings a release to pages sooner.
   - script: |
       major=$(node -p "require('./package.json').version.split('.')[0]")

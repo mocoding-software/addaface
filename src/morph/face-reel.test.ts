@@ -1,5 +1,5 @@
 import { FaceReel, morphShare, type ReelPace } from "./face-reel.ts";
-import type { PortraitFiles } from "../player/portrait-stage.ts";
+import type { PortraitFiles } from "../player/portrait-files.ts";
 
 /** What a test of a reel is handed. */
 type ReelState = {

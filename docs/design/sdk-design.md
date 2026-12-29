@@ -181,9 +181,11 @@ and a generated cartoon, with their synthesized lines — in `fixtures/`, laid o
 none is a character of another product's, and none shows a real person. They are never in the package.
 
 Azure DevOps runs the pipeline, from `azure-pipelines.yml` here, over this repository on GitHub. A pull request runs
-every step. A tag `v<x.y.z>` equal to the package's version runs them, publishes to npmjs with a token the pipeline
-holds, and asks jsDelivr to drop its copy of the range addresses. GitHub runs nothing. **Not implemented: a run of
-it.** No pipeline is bound to the repository, and its variable group and the npmjs token do not exist.
+every step. A tag `v<x.y.z>` equal to the package's version runs them, publishes to npmjs by the `Npm@1` task with the
+token of the service connection `public-npm` — in the project `GitHub` of `dev.azure.com/mocoding`, the connection the
+organisation's other packages are published with, so no secret is a variable of the pipeline's — and asks jsDelivr to
+drop its copy of the range addresses. GitHub runs nothing. **Not implemented: a run of it.** No pipeline is bound to
+the repository, and the connection's token, last used in 2022, is not known to be alive.
 
 ## The site's side
 
@@ -193,7 +195,8 @@ it.** No pipeline is bound to the repository, and its variable group and the npm
   it keeps no player code of its own.
 - Its `/embed.js` is the one line above. Locally and in its end-to-end run it serves the package's own `dist/embed.js`
   and hands every face the local store as `base`.
-- `cdn.addaface.com` answers the faces' files to any origin. Not verified: that the name exists.
+- `cdn.addaface.com` answers the faces' files to any origin. The name answers, asked on 2026-12-28; not verified:
+  that a face's two files are under `accounts/` there.
 - A change to the player reaches the site as a release here, then a version raised there.
 
 ## Alternatives considered

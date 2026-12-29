@@ -12,8 +12,9 @@ knows nothing of a page: the layers above do.
 
 | Symbol | File | Holds |
 |---|---|---|
-| `PortraitStage`, `PortraitFiles` | `portrait-stage.ts` | The three.js scene: the picture behind, the head at its painted pose, the skin fading into the picture; loaded a task a step. Imports `three`. |
-| `PortraitEngine`, `PortraitEngineOptions` | `portrait-engine.ts` | The frame loop, stopped off screen, in a hidden tab, asleep and when nothing moves; the canvas drawn at a new size once it stands still; `face()` answers the frame last drawn. |
+| `PortraitFiles` | `portrait-files.ts` | The two files a portrait is made of. |
+| `PortraitStage` | `portrait-stage.ts` | The three.js scene: the picture behind, the head at its painted pose, the skin fading into the picture; loaded a task a step. Imports `three`. |
+| `PortraitEngine`, `PortraitEngineOptions`, `DrawnStage` | `portrait-engine.ts` | The frame loop, stopped off screen, in a hidden tab, asleep and when nothing moves; the canvas drawn at a new size once it stands still; `face()` answers the frame last drawn. |
 | `FacePose`, `IdleState`, `stepIdle`, `idlePose`, `IDLE_START`, `STILL` | `idle-motion.ts` | The idle motion as a step from one state to the next, its randomness handed in. |
 | `easedPose`, `EASE_SECONDS` | `pose-ease.ts` | A face on its way from one pose to another: into sleep and out of it. |
 | `FaceWeights`, `layerWeights` | `face-weights.ts` | Weights by morph target, and the idle motion's laid over the speech's. |
@@ -53,6 +54,9 @@ knows nothing of a page: the layers above do.
 - **Every texture is sampled at the card's most anisotropy**: a lip's edge turns away as the mouth opens, and a plain
   mipmap there blurs the dark mouth line into a thin outline.
 - **A clip's sound element is its one clock**: a frame shows the track at `currentTime`. No timer counts beside it.
+- **No module but the two stages names a stage's type**: the engine takes a `DrawnStage`, what it asks of one, and a
+  portrait's files are a type of their own, so the declarations of every promised entry name nothing of three.js and
+  an app in TypeScript needs no `@types/three`. `./player/portrait-stage` and `./morph/morphing-stage` do.
 - `three` is `import()`ed by the layers above, never statically; no module here reads a browser API as it loads. The
   stage's chunk is some 155 kB gzipped.
 - Everything the stage holds — geometries, materials, textures, skeletons, the WebGL context — is freed by `dispose()`;

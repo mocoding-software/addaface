@@ -120,7 +120,7 @@ describe("the sources' imports, as this suite reads them", () => {
     const found = (file: string, specifier: string): ReadonlyArray<ImportKind> => IMPORTS.filter((named) => named.file === file && named.specifier === specifier).map(({ kind }) => kind);
 
     expect(found("player/portrait-stage.ts", "three")).to.eql(["static"]);
-    expect(found("player/portrait-engine.ts", "./portrait-stage.ts")).to.eql(["type"]);
+    expect(found("player/portrait-stage.ts", "./portrait-files.ts")).to.eql(["type"]);
     expect(found("head/create-head.ts", "../player/portrait-stage.ts")).to.eql(["dynamic"]);
     expect(found("embed.ts", "./element.ts")).to.eql(["static"]);
     expect(IMPORTS.find((named) => named.file === "face/create-face.ts" && named.specifier === "../account/embed-key.ts")?.target).to.equal("account/embed-key.ts");
@@ -181,7 +181,13 @@ describe("what the package names and loads", () => {
     expect(IMPORTS.filter(({ file, target }) => file === "embed.ts" && layerOf(target ?? "") === "hearing").map(({ specifier, kind }) => `${kind} ${specifier}`)).to.eql(["dynamic ./hearing/heard-tracks.ts", "dynamic ./hearing/heard-voice.ts"]);
   });
 
-  it("loads a heavy module as it runs, or for its types, from every module but another heavy one", () => {
+  it("names a heavy module for its types in no module an entry of the version's promise declares by: a consumer's types need none of three.js", () => {
+    const typed = IMPORTS.filter(({ file, target, kind }) => kind === "type" && target !== undefined && HEAVY.includes(target) && !HEAVY.includes(file));
+
+    expect(typed.map(shown)).to.eql([]);
+  });
+
+  it("loads a heavy module as it runs from every module but another heavy one", () => {
     const users = IMPORTS.filter(({ target }) => target !== undefined && HEAVY.includes(target));
 
     expect(users.filter(({ file, kind }) => kind === "static" && !HEAVY.includes(file)).map(shown)).to.eql([]);

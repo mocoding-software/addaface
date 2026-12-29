@@ -1,10 +1,13 @@
 # addaface SDK
 
+[![npm](https://img.shields.io/npm/v/addaface-sdk.svg)](https://www.npmjs.com/package/addaface-sdk)
+[![Build Status](https://dev.azure.com/mocoding/GitHub/_apis/build/status/mocoding-software.addaface?branchName=main)](https://dev.azure.com/mocoding/GitHub/_build/latest?definitionId=216&branchName=main)
+[![Coverage](https://img.shields.io/azure-devops/coverage/mocoding/GitHub/216/main.svg)](https://dev.azure.com/mocoding/GitHub/_build/latest?definitionId=216&branchName=main)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
 A picture that speaks. `addaface-sdk` plays a talking 3D head laid exactly over the picture it was made
 from: at rest it is the picture, blinking and glancing; given a sound, its mouth moves with it. The heads are made on
 [addaface.com](https://addaface.com); this package is everything that plays one, and nothing that makes one.
-
-> **Status:** not published yet: the package is not on npmjs, so the CDN addresses below do not answer yet.
 
 ## On a page
 

@@ -25,8 +25,8 @@ choosing it.
 2. The change merged to `main`.
 3. A person pushes the tag `v<x.y.z>`, equal to the version.
 4. Azure DevOps runs `azure-pipelines.yml` over the GitHub repository: every check, then — the tag being the version
-   — `npm publish` with the token of its variable group
-   `addaface-sdk-release`, then a request to jsDelivr to drop its copy of the range address.
+   — `npm publish` by the `Npm@1` task with the token of the service connection `public-npm`, then a request to
+   jsDelivr to drop its copy of the range address.
 
 ## Addresses
 
@@ -49,6 +49,10 @@ choosing it.
 
 ## Not verified
 
-The pipeline has not run: no Azure DevOps pipeline is bound to this repository yet, the name
-`addaface-sdk` on npmjs — free on 2026-12-28, held by nothing until the first release — and the variable group are
-the owner's to set up. Say so when asked whether a release works.
+The pipeline has not run: no Azure DevOps pipeline is bound to this repository yet. It belongs in the project `GitHub`
+of `dev.azure.com/mocoding`, where the service connection `public-npm` is — the one the organisation's other packages
+(`redux-automata`, `eslint-config-mocoding`) were published with, the last in 2022 — and is allowed to use that
+connection at its first run. The connection's token cannot be read back and is not known to be alive: npmjs has since
+retired tokens of its kind, so a new granular one of the npm account that owns the packages, valid 90 days at most,
+may have to be pasted into the connection. The name `addaface-sdk` on npmjs was free on 2026-12-28 and is held by
+nothing until the first release. Say so when asked whether a release works.

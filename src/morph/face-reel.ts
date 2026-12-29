@@ -1,4 +1,4 @@
-import type { PortraitFiles } from "../player/portrait-stage.ts";
+import type { PortraitFiles } from "../player/portrait-files.ts";
 import { eased } from "../player/pose-ease.ts";
 
 /** How long a face is held, and how long it takes to become the next, in seconds: a morph of 0 is a cut. */

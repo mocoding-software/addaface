@@ -1,7 +1,19 @@
 import { type FaceWeights, layerWeights } from "./face-weights.ts";
 import { type FacePose, IDLE_START, idlePose, type IdleState, stepIdle, STILL } from "./idle-motion.ts";
-import type { PortraitStage } from "./portrait-stage.ts";
 import { EASE_SECONDS, easedPose } from "./pose-ease.ts";
+
+/**
+ * What an engine draws on, as far as it asks: a stage, named by what is asked of it, so that what draws frames names
+ * no three.js and a consumer's types need none.
+ */
+export type DrawnStage = {
+  /** Draws a frame of the face at a pose. */
+  draw(pose: FacePose): void;
+  /** Fits the drawing to its canvas, and says whether the size changed. */
+  resize(): boolean;
+  /** Frees what the stage holds. */
+  dispose(): void;
+};
 
 /** What an engine draws beyond the idle motion, and whether there is any. */
 export type PortraitEngineOptions = {
@@ -39,7 +51,7 @@ const LONGEST_STEP = 0.1;
  * and eases into what it is asked for, back to the painting's as it falls asleep, and out of it again as it wakes.
  */
 export class PortraitEngine {
-  protected readonly stage: PortraitStage;
+  protected readonly stage: DrawnStage;
   protected readonly options: PortraitEngineOptions;
   protected readonly watching: AbortController = new AbortController();
   protected idle: IdleState = IDLE_START;
@@ -58,7 +70,7 @@ export class PortraitEngine {
    * @param canvas - The stage's canvas.
    * @param options - What it draws there.
    */
-  constructor(stage: PortraitStage, canvas: HTMLCanvasElement, options: PortraitEngineOptions) {
+  constructor(stage: DrawnStage, canvas: HTMLCanvasElement, options: PortraitEngineOptions) {
     this.stage = stage;
     this.options = options;
     this.advance(0);

@@ -18,14 +18,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import type { FacePose } from "./idle-motion.ts";
-
-/** The two files a portrait is made of. */
-export type PortraitFiles = {
-  /** The head's `.glb`, cut from the painting. */
-  readonly head: string;
-  /** The painting. */
-  readonly painting: string;
-};
+import type { PortraitFiles } from "./portrait-files.ts";
 
 /**
  * Where a head sits in its painting, as its scene's `extras.livingPortrait` states: a pixel is `scale · (R · p)_xy +

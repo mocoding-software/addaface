@@ -2,17 +2,34 @@
   "name": "addaface-sdk",
   "version": "1.0.0",
   "description": "A picture that speaks: a talking 3D head laid over the picture it was made from, as two custom elements, a JavaScript API and a React binding.",
+  "keywords": [
+    "talking head",
+    "avatar",
+    "lip sync",
+    "visemes",
+    "blend shapes",
+    "three",
+    "gltf",
+    "web component",
+    "custom element",
+    "react",
+    "realtime voice",
+    "text to speech"
+  ],
   "license": "MIT",
+  "author": "Mocoding",
   "homepage": "https://addaface.com",
+  "bugs": {
+    "url": "https://github.com/mocoding-software/addaface/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mocoding-software/addaface.git"
   },
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "packageManager": "pnpm@10.34.5",
-  "engines": {
-    "node": ">=24"
-  },
   "files": [
     "dist",
     "THIRD-PARTY-NOTICES.md"

@@ -3,7 +3,7 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { FaceWeights } from "../player/face-weights.ts";
 import { loadTrack, type PortraitClip } from "../player/load-track.ts";
 import { PortraitEngine, type PortraitEngineOptions } from "../player/portrait-engine.ts";
-import type { PortraitFiles } from "../player/portrait-stage.ts";
+import type { PortraitFiles } from "../player/portrait-files.ts";
 import { type PortraitTrack, weightsAt } from "../player/track.ts";
 import type { Voice } from "../player/voice.ts";
 

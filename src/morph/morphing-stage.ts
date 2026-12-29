@@ -23,7 +23,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { areAlike, blendInto, type HeadShape, paintedPoints, type PartShape } from "./head-shape.ts";
 import { warpBetween, type WarpGrid } from "./painting-warp.ts";
-import { isSkin, loaded, nextTask, placementOf, poseMatrix, type PortraitFiles, PortraitStage, type StagePlacement } from "../player/portrait-stage.ts";
+import type { PortraitFiles } from "../player/portrait-files.ts";
+import { isSkin, loaded, nextTask, placementOf, poseMatrix, PortraitStage, type StagePlacement } from "../player/portrait-stage.ts";
 
 /** A face ready to become the one shown: its shape, its pictures on the graphics card, and how the painting bends. */
 export type StagedFace = {

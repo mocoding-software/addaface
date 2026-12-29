@@ -6,7 +6,7 @@ import type { PortraitClip } from "../player/load-track.ts";
 import type { MorphFace } from "../morph/morph-face.ts";
 import type { MorphingPortraitHandle } from "./morphing-portrait.tsx";
 import { PortraitEngine } from "../player/portrait-engine.ts";
-import type { PortraitFiles } from "../player/portrait-stage.ts";
+import type { PortraitFiles } from "../player/portrait-files.ts";
 import { Recital, type RecitalReel } from "../morph/recital.ts";
 import type { PortraitTrack } from "../player/track.ts";
 import { failed, isPlaying, type Loaded, LOADING, playFromStart, type PortraitElements, prefersReducedMotion, spokenWeights, useEngine, useTrack } from "./use-living-portrait.ts";

@@ -1,6 +1,6 @@
 import { fetched, loadTrack } from "../player/load-track.ts";
 import type { MorphFace } from "./morph-face.ts";
-import type { PortraitFiles } from "../player/portrait-stage.ts";
+import type { PortraitFiles } from "../player/portrait-files.ts";
 import type { PortraitTrack } from "../player/track.ts";
 
 /** A line as it was fetched: the sound under an address of its own, and how the mouth moves, where that is known. */
