@@ -1,6 +1,8 @@
 import {
   type BufferGeometry,
   Group,
+  ImageBitmapLoader,
+  type Loader,
   type Material,
   Matrix4,
   Mesh,
@@ -11,11 +13,11 @@ import {
   Scene,
   SkinnedMesh,
   SRGBColorSpace,
-  type Texture,
+  Texture,
   TextureLoader,
   WebGLRenderer,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { type GLTF, GLTFLoader, type GLTFLoaderPlugin, type GLTFParser } from "three/addons/loaders/GLTFLoader.js";
 
 import type { FacePose } from "./idle-motion.ts";
 import type { PortraitFiles } from "./portrait-files.ts";
@@ -42,6 +44,12 @@ const PLACEMENT_VERSION = 1;
 
 /** The attribute holding how opaque each vertex of the skin is over the painting, as the loader names `_STAGE`. */
 const OPACITY_ATTRIBUTE = "_stage";
+
+/** How a picture a head's file holds is decoded: as three.js decodes one it fetched, its colours as they are stored. */
+const AS_STORED: ImageBitmapOptions = { premultiplyAlpha: "none", colorSpaceConversion: "none" };
+
+/** How a painting is decoded: its first row at the bottom, as a texture is read, and its colours as they are stored. */
+const AS_PAINTED: ImageBitmapOptions = { ...AS_STORED, imageOrientation: "flipY" };
 
 /** The most device pixels a CSS pixel is drawn at. */
 const MOST_PIXEL_RATIO = 2;
@@ -144,10 +152,7 @@ export class PortraitStage {
    * @throws Rejects naming the file that cannot be loaded, as the constructor does, and once aborted, nothing kept.
    */
   static async load(canvas: HTMLCanvasElement, files: PortraitFiles, gone: AbortSignal): Promise<PortraitStage> {
-    const [head, painting] = await Promise.all([
-      loaded(files.head, new GLTFLoader().loadAsync(files.head)),
-      loaded(files.painting, new TextureLoader().loadAsync(files.painting)),
-    ]);
+    const [head, painting] = await Promise.all([loadedHead(files.head), loadedPainting(files.painting)]);
 
     await nextTask(gone);
 
@@ -249,6 +254,47 @@ export async function nextTask(gone: AbortSignal): Promise<void> {
 }
 
 /**
+ * Loads a head's file, from its address or from its bytes, the pictures it holds decoded from those bytes. three.js
+ * reads each back by a fetch of a `blob:` address, which a page whose policy names what it may connect to refuses.
+ *
+ * @param file - The file's address, or its bytes.
+ * @returns The head, as its file holds it.
+ * @throws Rejects naming the file that cannot be loaded.
+ */
+export async function loadedHead(file: Blob | string): Promise<GLTF> {
+  const loader = new GLTFLoader().register(heldPictures);
+
+  return await loaded(nameOf(file, "head"), typeof file === "string" ? loader.loadAsync(file) : file.arrayBuffer().then(async (bytes) => await loader.parseAsync(bytes, "")));
+}
+
+/**
+ * Decodes a painting as a texture reads one, without an address made for it: fetched from its own address, or read
+ * from its bytes or from the element the page shows it in.
+ *
+ * @param painting - The painting's address, its bytes, or its element.
+ * @returns The picture, its first row at the bottom.
+ * @throws Rejects naming the painting that cannot be loaded.
+ */
+export async function loadedBitmap(painting: Blob | HTMLImageElement | string): Promise<ImageBitmap> {
+  return await loaded(nameOf(painting, "painting"), typeof painting === "string" ? new ImageBitmapLoader().setOptions(AS_PAINTED).loadAsync(painting) : decoded(painting));
+}
+
+/**
+ * Names a file in what is said of it: its address, the one its element shows or its bytes were read from, else what
+ * it is.
+ *
+ * @param file - The file's address, its element, or its bytes, which a `File` names.
+ * @param kind - What it is: a head, a painting.
+ * @returns The name.
+ */
+export function nameOf(file: Blob | HTMLImageElement | string, kind: string): string {
+  if (typeof file === "string") return file;
+  if (file instanceof Blob) return file instanceof File ? file.name : `a ${kind} handed as bytes`;
+
+  return file.currentSrc;
+}
+
+/**
  * Awaits a file, naming it when it cannot be had.
  *
  * @param url - Its URL.
@@ -302,6 +348,74 @@ export function poseMatrix(placement: StagePlacement): Matrix4 {
   const [left = 0, up = 0] = translation;
 
   return new Matrix4().set(xx, xy, xz, left, yx, yy, yz, up, zx, zy, zz, 0, 0, 0, 0, 1);
+}
+
+/**
+ * Has a file's parser decode the pictures the file holds itself, wherever three.js would fetch them as bitmaps: every
+ * texture's picture is asked for through `loadTextureImage`, whichever extension names it.
+ *
+ * @param parser - The parser of one file.
+ * @returns A plugin that reads nothing more of the file.
+ */
+function heldPictures(parser: GLTFParser): GLTFLoaderPlugin {
+  const read = parser.loadTextureImage.bind(parser);
+
+  parser.loadTextureImage = async (texture, source, loader) => await read(texture, source, loader === parser.textureLoader ? decoderOf(parser, source) ?? loader : loader);
+
+  return { name: "ADDAFACE_held_pictures" };
+}
+
+/**
+ * Makes what three.js takes for a loader of bitmaps and answers one picture of a file, decoded from the file's bytes.
+ *
+ * @param parser - The file's parser.
+ * @param source - The picture's place among the file's images.
+ * @returns The loader, or nothing for a picture at an address of its own, and where three.js loads none as a bitmap.
+ */
+function decoderOf(parser: GLTFParser, source: number): Loader | undefined {
+  const { images = [] } = parser.json as { readonly images?: ReadonlyArray<{ readonly bufferView?: number; readonly mimeType?: string; }>; };
+  const { bufferView, mimeType } = images[source] ?? {};
+
+  if (bufferView === undefined || !("isImageBitmapLoader" in parser.textureLoader)) return undefined;
+
+  const load = (_address: string, done: (picture: ImageBitmap) => void, _progress: unknown, failed: (error: unknown) => void): void => {
+    void (parser.getDependency("bufferView", bufferView) as Promise<ArrayBuffer>)
+      .then(async (bytes) => await createImageBitmap(new Blob([bytes], mimeType === undefined ? {} : { type: mimeType }), AS_STORED))
+      .then(done, failed);
+  };
+
+  return { isImageBitmapLoader: true, load } as unknown as Loader;
+}
+
+async function decoded(painting: Blob | HTMLImageElement): Promise<ImageBitmap> {
+  if (!(painting instanceof Blob)) await painting.decode();
+
+  return await createImageBitmap(painting, AS_PAINTED);
+}
+
+/**
+ * Makes the texture of a stage's first painting: three.js's own of an address, the element's own picture where the
+ * page shows one already, and a decoded one of its bytes.
+ *
+ * @param painting - The painting's address, its bytes, or its element.
+ * @returns The texture.
+ * @throws Rejects naming the painting that cannot be loaded.
+ */
+async function loadedPainting(painting: Blob | HTMLImageElement | string): Promise<Texture> {
+  if (typeof painting === "string") return await loaded(painting, new TextureLoader().loadAsync(painting));
+
+  const texture = new Texture(painting instanceof Blob ? await loadedBitmap(painting) : await shown(painting));
+
+  texture.flipY = !(painting instanceof Blob);
+  texture.needsUpdate = true;
+
+  return texture;
+}
+
+async function shown(painting: HTMLImageElement): Promise<HTMLImageElement> {
+  await loaded(nameOf(painting, "painting"), painting.decode());
+
+  return painting;
 }
 
 function texturesOf(scene: Scene): ReadonlySet<Texture> {

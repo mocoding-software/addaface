@@ -22,11 +22,14 @@ is what it is handed. The addaface layer and the built script stand on it.
 - **It imports `player/` and nothing else of the package**, and names no host.
 - **The picture shows at once and the head follows**: the stage and the engine are `import()`ed as the head is made,
   so a page's first chunk holds no three.js. A head that cannot be drawn leaves the picture; `ready` rejects.
-- **The picture is asked for as another site's (`crossorigin="anonymous"`)**, as the stage will ask for it again, so
-  one answer serves both; a host that answers no other site gets a plain second ask, and the picture shows alone.
-- **A head whose addresses are awaited (`awaitHead`) holds its place** by a drawing of nothing, 900 by 1200, shows the
-  picture as its address arrives, and takes away what it showed if either address rejects — its place still held, so
-  what a layer above put under it stays where it stood.
+- **The picture is asked for once, as another site's (`crossorigin="anonymous"`), and its one element is the stage's
+  painting**: no second read, no address made. A host that answers no other site gets a plain second ask, and the
+  picture shows alone: `ready` rejects naming it, the stage made meanwhile freed.
+- **A head whose files are awaited (`awaitHead`) holds its place** by a drawing of nothing, 900 by 1200, shows the
+  picture as its address arrives, and takes away what it showed if either rejects — its place still held, so what a
+  layer above put under it stays where it stood. Its head arrives as an address or as bytes, handed on as they are.
+  A picture the browser does not show takes the head away too: `ready` rejects with what the layer above says of it
+  (`AwaitedHead.unseen`), asked only then, since an element tells a page nothing of why.
 - **A clip always has a track**: the one `say` is handed — the clip's own, or a `TrackMaker`, which is handed the
   sound, its file or its address in full — else the maker the head was made with (`HeadSetting.track`), which for an
   element is the page's (`HeadElement.track`, read as `say` is called). With neither it is refused with a `TypeError`,
@@ -57,3 +60,5 @@ is what it is handed. The addaface layer and the built script stand on it.
 
 - The element's shadow tree holds the head, so a page's styles do not reach it and its styles do not leak.
 - `awaitHead` is exported for the layer above, not from an entry: the generic surface is two addresses.
+- The stage is handed the picture's element rather than its address: read again, the picture is a second request
+  wherever the browser's cache does not answer it, and a layer that holds its bytes would have to make an address.

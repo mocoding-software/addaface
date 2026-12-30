@@ -1,6 +1,6 @@
 {
   "name": "addaface-sdk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A picture that speaks: a talking 3D head laid over the picture it was made from, as two custom elements, a JavaScript API and a React binding.",
   "keywords": [
     "talking head",

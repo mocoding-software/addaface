@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 describe("createHead", () => {
-  it("shows the picture at once, asked for as another site's, the head's canvas over it once drawn, and no link, nothing asked for but the two", async () => {
+  it("shows the picture at once, asked for as another site's, the head's canvas over it once drawn from that one picture, and no link, nothing asked for but the two", async () => {
     const head = createHead(document.body, { ...FILES, alt: "A sailor" });
     const picture = document.querySelector("img");
     const canvas = document.querySelector("canvas");
@@ -37,7 +37,8 @@ describe("createHead", () => {
     await head.ready;
 
     expect(canvas?.style.visibility).to.equal("visible");
-    expect(stage.loads[0]?.slice(0, 2)).to.eql([canvas, { head: FILES.head, painting: FILES.picture }]);
+    expect(stage.loads[0]?.[0]).to.equal(canvas);
+    expect(stage.loads[0]?.[1]).to.eql({ head: FILES.head, painting: picture });
     expect(document.querySelector("a")).to.equal(null);
     expect(page.requests).to.eql([]);
   });
@@ -70,6 +71,16 @@ describe("createHead", () => {
     await expect(createHead(document.body, FILES).ready).rejects.toThrow("Could not load the head");
     expect(document.querySelector("img")).to.have.attribute("src", FILES.picture);
     expect(document.querySelector("canvas")?.style.visibility).to.equal("hidden");
+  });
+
+  it("rejects `ready` naming a picture no other site may read, frees the stage made meanwhile, and leaves the picture asked for plainly", async () => {
+    page.hidePicture(FILES.picture);
+
+    await expect(createHead(document.body, FILES).ready).rejects.toThrow(`Could not load ${FILES.picture}`);
+    expect(document.querySelector("img")).to.have.attribute("src", FILES.picture);
+    expect(document.querySelector("img")).to.not.have.attribute("crossorigin");
+    expect(document.querySelector("canvas")?.style.visibility).to.equal("hidden");
+    expect(stage.asked).to.eql(["unload"]);
   });
 
   it("speaks a clip: the engine is handed its weights and woken, and the page is told of the start and of the end", async () => {
@@ -278,8 +289,8 @@ describe("awaitHead", () => {
    *
    * @returns The head, and each address on its way.
    */
-  function awaited(): { head: ReturnType<typeof awaitHead>; headAt: PromiseWithResolvers<string>; pictureAt: PromiseWithResolvers<string>; heard: Array<boolean>; } {
-    const headAt = Promise.withResolvers<string>();
+  function awaited(): { head: ReturnType<typeof awaitHead>; headAt: PromiseWithResolvers<Blob | string>; pictureAt: PromiseWithResolvers<string>; heard: Array<boolean>; } {
+    const headAt = Promise.withResolvers<Blob | string>();
     const pictureAt = Promise.withResolvers<string>();
     const heard: Array<boolean> = [];
 
@@ -298,7 +309,7 @@ describe("awaitHead", () => {
     expect(stage.loads).to.eql([]);
   });
 
-  it("shows the picture as its address arrives, over the held place, and the head once its own is there", async () => {
+  it("shows the picture as its address arrives, asked for as another site's, over the held place, and the head once its own is there, drawn from that one picture", async () => {
     const { head, headAt, pictureAt } = awaited();
 
     pictureAt.resolve(FILES.picture);
@@ -309,7 +320,7 @@ describe("awaitHead", () => {
 
     expect(picture).to.have.attribute("src", FILES.picture);
     expect(picture).to.have.attribute("alt", "A sailor");
-    expect(picture).to.not.have.attribute("crossorigin");
+    expect(picture).to.have.attribute("crossorigin", "anonymous");
     expect([picture?.style.position, canvas?.style.visibility]).to.eql(["absolute", "hidden"]);
     expect(document.querySelectorAll("svg")).to.have.lengthOf(1);
     expect(stage.loads).to.eql([]);
@@ -318,8 +329,39 @@ describe("awaitHead", () => {
     await head.ready;
 
     expect(canvas?.style.visibility).to.equal("visible");
-    expect(stage.loads[0]?.slice(0, 2)).to.eql([canvas, { head: FILES.head, painting: FILES.picture }]);
+    expect(stage.loads[0]?.[0]).to.equal(canvas);
+    expect(stage.loads[0]?.[1]).to.eql({ head: FILES.head, painting: picture });
   });
+
+  it("hands the stage a head's bytes as they arrive, no address made for them", async () => {
+    const { head, headAt, pictureAt } = awaited();
+    const bytes = new Blob(["glTF"]);
+
+    pictureAt.resolve(FILES.picture);
+    headAt.resolve(bytes);
+    await head.ready;
+
+    expect(stage.loads[0]?.[1].head).to.equal(bytes);
+    expect(page.made).to.equal(0);
+  });
+
+  for (const [what, unseen, why] of [
+    ["an error naming it where its layer says nothing of it", undefined, `Could not load ${FILES.picture}`],
+    ["what its layer answers of it", async (address: string) => await Promise.resolve(new Error(`No picture at ${address}`)), `No picture at ${FILES.picture}`],
+    ["what its layer rejects with", async () => await Promise.reject(new Error("No such face")), "No such face"],
+  ] as const) {
+    it(`takes away a head whose picture the browser does not show, its place still held and its stage freed, and rejects \`ready\` with ${what}`, async () => {
+      page.hidePicture(FILES.picture);
+
+      const head = awaitHead(document.body, { head: Promise.resolve(FILES.head), picture: Promise.resolve(FILES.picture), ...unseen === undefined ? {} : { unseen } });
+
+      await expect(head.ready).rejects.toThrow(why);
+      expect(document.querySelector("img, canvas")).to.equal(null);
+      expect(document.querySelectorAll("svg")).to.have.lengthOf(1);
+      expect(stage.asked).to.eql(["unload"]);
+      expect(stage.loads[0]?.[2].aborted).to.equal(true);
+    });
+  }
 
   it("shows nothing of a head whose address arrives first, until the picture's does", async () => {
     const { head, headAt, pictureAt } = awaited();

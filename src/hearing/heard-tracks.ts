@@ -53,19 +53,13 @@ function keepLast(address: string, hearing: Promise<PortraitTrack>): void {
 }
 
 /**
- * Hears a sound. A file is read from an address of the hearing's own, so it is heard to its end whatever becomes of the
- * one it is played from.
+ * Hears a sound. A file is heard from its own bytes, no address made for it, so it is heard to its end whatever
+ * becomes of the address it is played from.
  *
  * @param sound - The sound's file, or its address.
  * @returns Its track.
  * @throws Rejects when the sound cannot be had.
  */
 async function hear(sound: Blob | string): Promise<PortraitTrack> {
-  const address = typeof sound === "string" ? sound : URL.createObjectURL(sound);
-
-  try {
-    return await trackFromSound(address);
-  } finally {
-    if (typeof sound !== "string") URL.revokeObjectURL(address);
-  }
+  return await trackFromSound(typeof sound === "string" ? sound : await sound.arrayBuffer());
 }

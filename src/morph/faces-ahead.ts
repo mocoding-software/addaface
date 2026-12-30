@@ -1,6 +1,6 @@
 import { fetched, loadTrack } from "../player/load-track.ts";
 import type { MorphFace } from "./morph-face.ts";
-import type { PortraitFiles } from "../player/portrait-files.ts";
+import type { PortraitAddresses, PortraitFiles } from "../player/portrait-files.ts";
 import type { PortraitTrack } from "../player/track.ts";
 
 /** A line as it was fetched: the sound under an address of its own, and how the mouth moves, where that is known. */
@@ -13,7 +13,8 @@ type FetchedLine = {
  * Fetches faces ahead of their turn, one after another, from the moment it is told to begin: a face's files and its
  * line, whose track is made ready too. Until then it fetches the first face's files, once asked for them, and nothing
  * else: another face's are held until the first face's line is there, the one a press waits for. What it fetched is
- * kept under object URLs, so a face is opened and a line begun with no request, however the server has them cached.
+ * kept as bytes, a line's sound under an address of its own for the element that plays it, so a face is opened and a
+ * line begun with no request, however the server has them cached.
  */
 export class FacesAhead {
   protected readonly faces: ReadonlyArray<MorphFace>;
@@ -51,11 +52,11 @@ export class FacesAhead {
    * Answers a face's files as they were fetched; one that failed before is tried again. The first face's are fetched
    * as they are asked for, another's once it has begun and the first face's line is there.
    *
-   * @param files - The files.
-   * @returns The same files, at addresses that need no request.
+   * @param files - The files' addresses.
+   * @returns The same files, as bytes named by their addresses.
    * @throws Rejects naming the file that cannot be loaded.
    */
-  async files(files: PortraitFiles): Promise<PortraitFiles> {
+  async files(files: PortraitAddresses): Promise<PortraitFiles> {
     if (!this.released && files.head !== this.faces[0]?.head) {
       await this.releasing;
       this.gone.throwIfAborted();
@@ -114,7 +115,7 @@ export class FacesAhead {
     }
   }
 
-  protected async open(files: PortraitFiles): Promise<PortraitFiles> {
+  protected async open(files: PortraitAddresses): Promise<PortraitFiles> {
     const [head, painting] = await Promise.all([this.kept(files.head), this.kept(files.painting)]);
 
     return { head, painting };
@@ -132,8 +133,10 @@ export class FacesAhead {
     const line: { audio?: string; track?: PortraitTrack; } = {};
 
     try {
-      line.audio = await this.kept(clip.audio);
-      line.track = await loadTrack({ ...clip, audio: line.audio });
+      const file = await this.kept(clip.audio);
+
+      line.audio = this.addressed(file);
+      line.track = await (typeof clip.track === "function" ? clip.track(file) : loadTrack(clip));
     } catch (error) {
       if (!this.gone.aborted) console.warn(`The mouth stays shut on ${clip.audio}.`, error);
     }
@@ -141,12 +144,16 @@ export class FacesAhead {
     this.lines.set(index, line);
   }
 
-  protected async kept(url: string): Promise<string> {
+  protected async kept(url: string): Promise<File> {
     const response = await fetched(url, this.gone);
     const file = await response.blob();
 
     this.gone.throwIfAborted();
 
+    return new File([file], url, { type: file.type });
+  }
+
+  protected addressed(file: Blob): string {
     const address = URL.createObjectURL(file);
 
     this.gone.addEventListener("abort", () => URL.revokeObjectURL(address));

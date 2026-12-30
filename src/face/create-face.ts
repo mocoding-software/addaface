@@ -60,32 +60,24 @@ function addressedFace(frame: HTMLElement, options: FaceAddresses & HeadSetting)
 function namedFace(frame: HTMLElement, options: HeadSetting & NamedFace): Face {
   const { account, face, base, ...setting } = options;
   const gone = new AbortController();
-  const held: Array<string> = [];
   const folder = located(frame, { account, face }, gone.signal);
-  const file = async (path: (folder: string, key: string) => string): Promise<string> => {
-    const bytes = await publicFile(`${storeOf(base)}${path(await folder, face)}`, gone.signal);
+  const address = async (path: (folder: string, key: string) => string): Promise<string> => `${storeOf(base)}${path(await folder, face)}`;
+  const head = awaitHead(frame, {
+    ...setting,
+    head: address(headPath).then(async (file) => await publicFile(file, gone.signal)),
+    picture: address(picturePath),
+    unseen: async (picture) => {
+      await publicFile(picture, gone.signal);
 
-    gone.signal.throwIfAborted();
-
-    const address = URL.createObjectURL(bytes);
-
-    held.push(address);
-
-    return address;
-  };
-  const head = awaitHead(frame, { ...setting, head: file(headPath), picture: file(picturePath) });
-
-  const free = (): void => {
-    gone.abort();
-
-    for (const address of held.splice(0)) URL.revokeObjectURL(address);
-  };
-
-  void head.ready.catch((error: unknown) => {
-    if (error instanceof FaceRefused) free();
+      return new FaceRefused("unreachable", `This page could not show ${picture}: it is no picture, or the read was refused.`);
+    },
   });
 
-  return framed(head, frame, free);
+  void head.ready.catch((error: unknown) => {
+    if (error instanceof FaceRefused) gone.abort();
+  });
+
+  return framed(head, frame, () => gone.abort());
 }
 
 /**

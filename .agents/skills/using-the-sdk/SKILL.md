@@ -230,6 +230,23 @@ const [portrait, setPortrait] = useState<LivingPortraitHandle | undefined>(undef
 Each head is a WebGL context and tens of megabytes of textures: keep three awake at most, hand the others `asleep`, and
 show a face that has not had the floor as a plain `<img>`.
 
+## A page with a content security policy
+
+A head needs four directives, and no `blob:`, `data:` or `style-src` among them — `<talking-head>`, `<add-a-face>`,
+`createHead`, `createFace` and `LivingPortrait` alike:
+
+| Directive | Names |
+|---|---|
+| `script-src` | The script's origin |
+| `connect-src` | The head's origin (`https://cdn.addaface.com` for a face named by its account); the sound's and the script's, where `embed.js` hears a track |
+| `img-src` | The picture's origin (the same, for a named face) |
+| `media-src` | The sound's origin |
+
+Two things ask for more: a sound handed to `say` as bytes, and the lines a `MorphingPortrait` fetches ahead, play from
+an address of the page's own making, so `media-src blob:`; and a three.js before 0.176 — a page's own, or an app's —
+asks the browser for WebP by a `data:` picture, so `img-src data:`. Without the first the line is silent; without the
+second the head is drawn with its skin unpainted.
+
 ## A head's file
 
 A `.glb` (glTF 2.0) whose scene's `extras.livingPortrait` (`version` 1) places it over its picture, with 52 ARKit and

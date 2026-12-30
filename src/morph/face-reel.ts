@@ -1,4 +1,4 @@
-import type { PortraitFiles } from "../player/portrait-files.ts";
+import type { PortraitAddresses } from "../player/portrait-files.ts";
 import { eased } from "../player/pose-ease.ts";
 
 /** How long a face is held, and how long it takes to become the next, in seconds: a morph of 0 is a cut. */
@@ -12,7 +12,7 @@ export type ReelPace = {
 /** Where a reel's faces are shown: what a face is once opened is the stage's own. */
 export type ReelStage<TFace> = {
   /** Readies a face, nothing of it shown yet. Rejects when it cannot be had. */
-  readonly open: (files: PortraitFiles, gone: AbortSignal) => Promise<TFace>;
+  readonly open: (files: PortraitAddresses, gone: AbortSignal) => Promise<TFace>;
   /** Shows the face on its way to an opened one, by the share of the way it has gone; at 1 it is that face. */
   readonly morph: (face: TFace, share: number) => void;
 };
@@ -20,7 +20,7 @@ export type ReelStage<TFace> = {
 /** What a reel plays, and how. */
 export type ReelOptions = {
   /** The faces, in turn and over again. */
-  readonly faces: ReadonlyArray<PortraitFiles>;
+  readonly faces: ReadonlyArray<PortraitAddresses>;
   /** Reads its pace as it is now. */
   readonly pace: () => ReelPace;
   /** Told the face shown, by its place, as the morph to it begins. */
@@ -148,7 +148,7 @@ export class FaceReel<TFace> {
     this.over = true;
   }
 
-  protected async opened(files: PortraitFiles): Promise<TFace | undefined> {
+  protected async opened(files: PortraitAddresses): Promise<TFace | undefined> {
     const { gone } = this.options;
 
     try {

@@ -168,6 +168,12 @@ describe("embed.js on a page of another site", () => {
         <script type="module" src="${script.origin}/embed-light.js"></script>
         <talking-head id="head" style="width: 240px" alt="An ink sketch of a man"
           picture="${faces.origin}/cdn/accounts/${FOLDER}/otto/picture.webp" head="${faces.origin}/cdn/accounts/${FOLDER}/otto/head.glb"></talking-head>`,
+      "/strict": `<!doctype html><meta charset="utf-8"><title>Another site, under a strict policy</title>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${script.origin}; connect-src ${script.origin} ${faces.origin}; img-src ${faces.origin}; media-src ${faces.origin}">
+        <script type="module" src="${script.origin}/embed.js"></script>
+        <talking-head id="head" alt="An ink sketch of a man"
+          picture="${faces.origin}/cdn/accounts/${FOLDER}/otto/picture.webp" head="${faces.origin}/cdn/accounts/${FOLDER}/otto/head.glb"></talking-head>
+        <add-a-face id="named" base="${faces.origin}/cdn/" account="${FOLDER}" face="bear"></add-a-face>`,
       ...Object.fromEntries(Object.entries(SHARED_THREE).map(([path, three]) => [path, lightPageOver(three, script.origin, `${faces.origin}/cdn/accounts/${FOLDER}/otto`)])),
       "/outdated/three.js": "export const REVISION = \"150\";",
       "/outdated/addons/loaders/GLTFLoader.js": "export class GLTFLoader {}",
@@ -341,6 +347,51 @@ describe("embed.js on a page of another site", () => {
     expect(asked.filter((path) => path.includes("embed-light-three-own"))).to.have.lengthOf(1);
     expect(asked.filter((path) => path.includes("heard-") || path.endsWith(".bin") || path.endsWith(".mjs") || path === "/embed.js")).to.eql([]);
     expect(failures.filter((failure) => !failure.includes("/nobody/"))).to.eql([]);
+  }, PAGE_MS);
+
+  it("draws a head and a face named by its account, and has the head say a line heard in its sound, on a page whose policy names the script's origin and the files' alone: each picture a head's file holds is decoded from its bytes, and no blob: address is made for a file", async () => {
+    const strict = await browser.newPage({ viewport: { width: 600, height: 600 } });
+    const refusals: Array<string> = [];
+
+    strict.setDefaultTimeout(PAGE_MS);
+    strict.on("pageerror", (error) => failures.push(String(error)));
+    strict.on("console", (message) => {
+      if (message.type() === "error") refusals.push(message.text());
+    });
+    await strict.addInitScript(() => {
+      const decode = createImageBitmap;
+      const decoded: Array<string> = [];
+
+      Object.assign(window, {
+        decoded,
+        createImageBitmap: async (source: Blob, options: ImageBitmapOptions) => {
+          const picture = await decode(source, options);
+
+          decoded.push(`${source.type} ${String(picture.width > 0)}`);
+
+          return picture;
+        },
+      });
+    });
+    await strict.goto(`${site.origin}/strict`);
+
+    const drawn = await strict.evaluate(async (line) => {
+      const head = document.querySelector("#head") as HeadTag;
+      const named = document.querySelector("#named") as HeadTag;
+      const refused = await Promise.all([head, named].map(async (tag) => await tag.ready.then(() => "", String)));
+
+      named.setAttribute("asleep", "");
+      Object.assign(head.shadowRoot?.querySelector("audio") ?? {}, { loop: true });
+      await head.say(line);
+
+      return [...refused, ...[head, named].map((tag) => tag.shadowRoot?.querySelector("canvas")?.style.visibility), ...(window as unknown as { decoded: Array<string>; }).decoded];
+    }, `${faces.origin}/lines/otto.mp3`);
+
+    await strict.waitForFunction(() => Object.keys((document.querySelector("#head") as HeadTag).weights()).some((name) => name.startsWith("viseme_")));
+    await strict.close();
+
+    expect(refusals).to.eql([]);
+    expect(drawn).to.eql(["", "", "visible", "visible", "image/webp true", "image/webp true"]);
   }, PAGE_MS);
 
   for (const [path, shares] of [["/shared", true], ["/shared-oldest", true], ["/shared-outdated", false]] as const) {

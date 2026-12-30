@@ -42,8 +42,8 @@ HeadAudio, an optional peer dependency. No other folder imports it: a page that 
   shut until it does. A call's remote stream sounds in Chrome's audio graph only while an element plays it too.
 - **`heardTrack` is a `TrackMaker`** (`src/player/track.ts`): handed a sound's file or its address in full, it answers
   the track as the face is to follow it. A heard track is not taken to rest: its frames are visemes, at rest already.
-- A hearing not over yet is shared, one that failed is heard again the next time, and a file is read from an address of
-  the hearing's own, so it is heard to its end whatever becomes of the one it is played from.
+- A hearing not over yet is shared, one that failed is heard again the next time, and a file is heard from its own
+  bytes, no address made for it, so it is heard to its end whatever becomes of the address it is played from.
 - **The model and the worklet are files of HeadAudio's package**, named by `new URL(…, import.meta.url)`: the build
   ships each beside the module that loads it — `dist/assets/` for the library, `dist/embed-files/` for `dist/embed.js`,
   whose hearing is files of its own with HeadAudio bundled in, fetched as the first clip with no track is said or the

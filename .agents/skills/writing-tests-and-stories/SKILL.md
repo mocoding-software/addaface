@@ -26,7 +26,8 @@ A suite that stubs three.js tests the stub: what is drawn is proven by a story.
 - State is made in `beforeEach` or by a function a test calls; nothing is shared between tests.
 - **A page**: `openPage()` of `test/support/page-context.ts`, in `beforeEach`. It is jsdom with what a face asks of a
   browser: `answer(address, respond)` scripts the network — an address nobody answers for fails as a network that is
-  down —, `requests` is what was asked, `held` the object URLs still held, `belowTheScreen()` gives the page a screen
+  down —, `requests` is what was asked, `held` the object URLs still held and `made` how many were made, a picture's element
+  is told it loaded unless `hidePicture(address)` has the browser show none, `belowTheScreen()` gives the page a screen
   nothing is near until `scrolledTo()`, `refuseSound(true)` has the browser refuse sound as it does outside a press,
   `askLessMotion(true)` is the visitor's setting.
 - **The stage and the engine** are mocked by relative path at the top of the suite, and read through `drawn()` of

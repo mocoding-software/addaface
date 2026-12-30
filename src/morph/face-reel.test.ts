@@ -1,5 +1,5 @@
 import { FaceReel, morphShare, type ReelPace } from "./face-reel.ts";
-import type { PortraitFiles } from "../player/portrait-files.ts";
+import type { PortraitAddresses } from "../player/portrait-files.ts";
 
 /** What a test of a reel is handed. */
 type ReelState = {
@@ -32,7 +32,7 @@ function silencedWarnings(): () => string {
  * @param name - The face's name.
  * @returns Its files.
  */
-function filesOf(name: string): PortraitFiles {
+function filesOf(name: string): PortraitAddresses {
   return { head: `${name}.glb`, painting: `${name}.webp` };
 }
 
@@ -50,7 +50,7 @@ function reelOver(names: ReadonlyArray<string>, missing: ReadonlyArray<string> =
   const played = { pace: PACE };
   const over = new AbortController();
   const stage = {
-    open: async ({ head }: PortraitFiles): Promise<string> => {
+    open: async ({ head }: PortraitAddresses): Promise<string> => {
       opened.push(head);
       await nextTask();
 

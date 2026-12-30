@@ -7,13 +7,13 @@ vi.mock("./head-audio.ts", () => ({ trackFromSound: vi.fn() }));
 
 describe("heardTrack", () => {
   let page: Page;
-  let heard: Array<string>;
+  let heard: Array<ArrayBuffer | string>;
 
   beforeEach(() => {
     page = openPage();
     heard = [];
     vi.mocked(trackFromSound).mockReset().mockImplementation(async (audio) => {
-      heard.push(audio as string);
+      heard.push(audio);
 
       return await Promise.resolve({ fps: heard.length, names: [], frames: [] });
     });
@@ -26,13 +26,13 @@ describe("heardTrack", () => {
     expect(heard).to.eql(["https://example.com/again.mp3"]);
   });
 
-  it("hears a file once, from an address of its own it then lets go of, and its like anew", async () => {
+  it("hears a file once, from its own bytes with no address made for it, and its like anew", async () => {
     const file = new Blob(["RIFF"]);
     const first = await heardTrack(file);
 
     expect(await heardTrack(file)).to.equal(first);
-    expect(heard).to.have.lengthOf(1);
-    expect(page.held.size).to.equal(0);
+    expect(heard.map((sound) => typeof sound === "string" ? sound : new TextDecoder().decode(sound))).to.eql(["RIFF"]);
+    expect(page.made).to.equal(0);
 
     await heardTrack(new Blob(["RIFF"]));
     expect(heard).to.have.lengthOf(2);
@@ -54,7 +54,6 @@ describe("heardTrack", () => {
       const asked = await Promise.allSettled([heardTrack(sound), heardTrack(sound)]);
 
       expect(asked.map(({ status }) => status)).to.eql(["rejected", "rejected"]);
-      expect(page.held.size).to.equal(0);
 
       vi.mocked(trackFromSound).mockReset().mockResolvedValue({ fps: 7, names: [], frames: [] });
       expect((await heardTrack(sound)).fps).to.equal(7);

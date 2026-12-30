@@ -31,17 +31,21 @@ export class FaceRefused extends Error {
  *
  * @param address - The file's address, whole.
  * @param gone - Aborted once it is not wanted.
- * @returns Its bytes.
+ * @returns Its bytes, named by the address.
  * @throws Rejects with a {@link FaceRefused}, or as `gone` says once it is aborted.
  */
-export async function publicFile(address: string, gone: AbortSignal): Promise<Blob> {
+export async function publicFile(address: string, gone: AbortSignal): Promise<File> {
   try {
     const answer = await fetch(address, { credentials: "omit", signal: gone });
 
     if (answer.status === NOT_FOUND) throw new FaceRefused("not_found", `There is no such face: ${address} is not there.`);
     if (!answer.ok) throw new FaceRefused("unreachable", `${address} answered ${String(answer.status)}.`);
 
-    return await answer.blob();
+    const bytes = await answer.blob();
+
+    gone.throwIfAborted();
+
+    return new File([bytes], address, { type: bytes.type });
   } catch (error) {
     gone.throwIfAborted();
 

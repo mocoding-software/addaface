@@ -29,12 +29,24 @@ async function answered(): Promise<void> {
 }
 
 /**
- * Reads what stands at an object URL.
+ * Reads a file as it was fetched ahead.
  *
- * @param url - The URL.
+ * @param file - The file, as a stage is handed it.
+ * @returns The address its bytes are named by, and the bytes, as the server's files say what they are.
+ */
+async function contentOf(file: Blob | HTMLImageElement | string): Promise<string> {
+  if (!(file instanceof File)) throw new Error(`${String(file)} was not fetched ahead.`);
+
+  return `${file.name}: ${await file.text()}`;
+}
+
+/**
+ * Reads what stands at the address a line's sound was given.
+ *
+ * @param url - The address.
  * @returns The bytes, as the server's files say what they are.
  */
-async function contentOf(url: string | undefined): Promise<string> {
+async function soundAt(url: string | undefined): Promise<string> {
   if (url === undefined || !url.startsWith("blob:")) throw new Error(`${url} was not fetched ahead.`);
 
   const { resolveObjectURL } = await import("node:buffer");
@@ -86,7 +98,7 @@ describe("FacesAhead", () => {
     const { head } = await ahead.files(FACES[0]);
 
     await answered();
-    expect(await contentOf(head)).to.equal("the file /colin.glb");
+    expect(await contentOf(head)).to.equal("/colin.glb: the file /colin.glb");
     expect(asked).to.eql(["/colin.glb", "/colin.webp"]);
     expect([0, 1, 2].map((index) => ahead.heard(index))).to.eql([false, false, false]);
   });
@@ -100,7 +112,7 @@ describe("FacesAhead", () => {
     await answered();
     expect(asked).to.eql([]);
     ahead.begin();
-    expect(await contentOf((await later).head)).to.equal("the file /ruth.glb");
+    expect(await contentOf((await later).head)).to.equal("/ruth.glb: the file /ruth.glb");
     expect(asked.slice(0, 5)).to.eql(["/colin.glb", "/colin.webp", "/colin.wav", "/ruth.glb", "/ruth.webp"]);
     await answered();
     expect(asked.filter((url) => url === "/ruth.glb")).to.have.length(1);
@@ -119,7 +131,7 @@ describe("FacesAhead", () => {
 
     const { head, painting } = await ahead.files(FACES[1]);
 
-    expect([await contentOf(head), await contentOf(painting)]).to.eql(["the file /ruth.glb", "the file /ruth.webp"]);
+    expect([await contentOf(head), await contentOf(painting)]).to.eql(["/ruth.glb: the file /ruth.glb", "/ruth.webp: the file /ruth.webp"]);
     expect(asked).to.have.length(8);
   });
 
@@ -131,7 +143,22 @@ describe("FacesAhead", () => {
     await answered();
     expect([0, 1, 2].map((index) => ahead.heard(index))).to.eql([true, true, true]);
     expect([0, 1, 2].map((index) => ahead.track(index))).to.eql([TRACK, undefined, TRACK]);
-    expect([await contentOf(ahead.sound(2)), ahead.sound(1)]).to.eql(["the file /dan.wav", undefined]);
+    expect([await soundAt(ahead.sound(2)), ahead.sound(1)]).to.eql(["the file /dan.wav", undefined]);
+  });
+
+  it("has a line's maker hear the sound's own bytes, named by its address, and takes its track as it is", async () => {
+    const heard: Array<Blob | string> = [];
+    const maker = async (sound: Blob | string): Promise<PortraitTrack> => {
+      heard.push(sound);
+
+      return await Promise.resolve(TRACK);
+    };
+    const ahead = new FacesAhead([{ head: "/eve.glb", painting: "/eve.webp", alt: "Eve", clip: { audio: "/eve.wav", track: maker } }], new AbortController().signal);
+
+    ahead.begin();
+    await answered();
+    expect(await Promise.all(heard.map(contentOf))).to.eql(["/eve.wav: the file /eve.wav"]);
+    expect(ahead.track(0)).to.equal(TRACK);
   });
 
   it("names a file that is missing, goes on with the other faces, and tries it again when asked", async () => {
@@ -147,7 +174,7 @@ describe("FacesAhead", () => {
     await answered();
     expect(asked).to.include("/dan.glb");
     missing.clear();
-    expect(await contentOf((await ahead.files(FACES[0])).head)).to.equal("the file /colin.glb");
+    expect(await contentOf((await ahead.files(FACES[0])).head)).to.equal("/colin.glb: the file /colin.glb");
   });
 
   it("is as ready as it will be with a line that is missing, and says so", async () => {
@@ -163,19 +190,32 @@ describe("FacesAhead", () => {
     expect(warned).to.eql(["The mouth stays shut on /colin.wav."]);
   });
 
-  it("lets go of what it fetched, and fetches no more, once it is not wanted", async () => {
+  it("fetches no more once it is not wanted", async () => {
     const { asked, warned } = server;
 
     const gone = new AbortController();
     const ahead = new FacesAhead(FACES, gone.signal);
-    const { head } = await ahead.files(FACES[0]);
 
+    await ahead.files(FACES[0]);
     ahead.begin();
     gone.abort();
     await answered();
-    expect(await contentOf(head)).to.equal("nothing");
     expect(asked).to.not.include("/dan.glb");
     expect(warned).to.eql([]);
+  });
+
+  it("lets go of the address a line's sound was given once it is not wanted", async () => {
+    const gone = new AbortController();
+    const ahead = new FacesAhead(FACES, gone.signal);
+
+    ahead.begin();
+    await answered();
+
+    const sound = ahead.sound(2);
+
+    expect(await soundAt(sound)).to.equal("the file /dan.wav");
+    gone.abort();
+    expect(await soundAt(sound)).to.equal("nothing");
   });
 
   it("fetches nothing for a later face asked for early, once it is not wanted", async () => {

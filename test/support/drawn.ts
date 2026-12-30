@@ -7,7 +7,7 @@ import type { PortraitTrack } from "../../src/player/track.ts";
 export type Drawn = {
   /** Every load of a stage: its canvas, its files and what stops it. */
   readonly loads: Array<Parameters<typeof PortraitStage.load>>;
-  /** What the engine was asked, in order: `wake` and `dispose`. */
+  /** What the engine was asked, in order: `wake` and `dispose`; and `unload`, a stage freed that no engine was made of. */
   readonly asked: Array<string>;
   /** What the engine made last was handed. */
   readonly drawing: { options?: PortraitEngineOptions; };
@@ -30,7 +30,7 @@ export function drawn(): Drawn {
   vi.mocked(PortraitStage.load).mockReset().mockImplementation(async (...loading) => {
     loads.push(loading);
 
-    return await Promise.resolve({ targets: [] } as unknown as PortraitStage);
+    return await Promise.resolve({ targets: [], dispose: () => void asked.push("unload") } as unknown as PortraitStage);
   });
   vi.mocked(PortraitEngine).mockReset().mockImplementation(function engine(this: object, ...[, , options]: ConstructorParameters<typeof PortraitEngine>) {
     drawing.options = options;

@@ -14,7 +14,7 @@ no element and no component.
 | `MorphingStage`, `StagedFace` | `morphing-stage.ts` | A `PortraitStage` whose head, texture and picture become another's; opens a face without a long task. Imports `three`. |
 | `FaceReel`, `morphShare`, `ReelPace` | `face-reel.ts` | Which face is shown and how far it is on its way to the next, by the seconds it is handed; when the next is opened. |
 | `Recital`, `RecitalVoice`, `RecitalReel`, `PATIENCE_SECONDS` | `recital.ts` | Whose line is said, awaited or over, and when the next face is turned to: pure, moved by the seconds it is handed and the end of each line. |
-| `FacesAhead` | `faces-ahead.ts` | The faces' files and lines, fetched one face after another once told to begin and kept under object URLs, each line's track made ready. |
+| `FacesAhead` | `faces-ahead.ts` | The faces' files and lines, fetched one face after another once told to begin and kept as bytes, each line's sound under an address of its own and its track made ready. |
 | `HeadShape`, `blendInto`, `paintedPoints`, `areAlike` | `head-shape.ts` | What tells one head from another as numbers, blended one by one, and where two pictures show the same points. |
 | `warpBetween` | `painting-warp.ts` | How one picture bends into another around the points they share. |
 | `MorphFace` | `morph-face.ts` | One face: its head, its picture, what the picture shows, its line. |
@@ -52,5 +52,7 @@ no element and no component.
   from: a vertex shader of its own would need every attribute twice, bound anew for each face.
 - The textures cross by the square roots of their light, near to how the eye spaces them: mixed as light, a drawing on
   white paper covers a dark photograph a quarter of the way in.
-- The faces ahead are kept as object URLs rather than left to the browser's cache: a sound element may ask for its
-  bytes again, Safari's above all, and a server may forbid the cache.
+- The faces ahead are kept as bytes rather than left to the browser's cache: a server may forbid the cache. A stage
+  and a track maker are handed the bytes, named by their address; a line's sound alone is given an object URL, since
+  an element plays from an address and may ask for its bytes again, Safari's above all — the one `blob:` a morphing
+  portrait asks a page's policy for (`media-src`).

@@ -6,7 +6,7 @@ import type { PortraitClip } from "../player/load-track.ts";
 import type { MorphFace } from "../morph/morph-face.ts";
 import type { MorphingPortraitHandle } from "./morphing-portrait.tsx";
 import { PortraitEngine } from "../player/portrait-engine.ts";
-import type { PortraitFiles } from "../player/portrait-files.ts";
+import type { PortraitAddresses, PortraitFiles } from "../player/portrait-files.ts";
 import { Recital, type RecitalReel } from "../morph/recital.ts";
 import type { PortraitTrack } from "../player/track.ts";
 import { failed, isPlaying, type Loaded, LOADING, playFromStart, type PortraitElements, prefersReducedMotion, spokenWeights, useEngine, useTrack } from "./use-living-portrait.ts";
@@ -66,7 +66,7 @@ type Stand = Omit<Turning, "turn"> & {
 /** What moves the faces on and what is said meanwhile: the clock and one clip, or the lines of the faces. */
 type Show = Pick<MorphingPortraitHandle, "speak" | "stop"> & Pick<MorphingPortraitState, "onEnded" | "onSound"> & {
   /** Answers where a face's files are loaded from. */
-  readonly files: (files: PortraitFiles) => Promise<PortraitFiles>;
+  readonly files: (files: PortraitAddresses) => Promise<PortraitFiles>;
   /** Reads how long a face is held once it may be left, and how long a morph takes. */
   readonly pace: () => ReelPace;
   /** Answers a face's line as it was fetched, if it was. */

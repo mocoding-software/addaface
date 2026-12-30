@@ -12,8 +12,8 @@ knows nothing of a page: the layers above do.
 
 | Symbol | File | Holds |
 |---|---|---|
-| `PortraitFiles` | `portrait-files.ts` | The two files a portrait is made of. |
-| `PortraitStage` | `portrait-stage.ts` | The three.js scene: the picture behind, the head at its painted pose, the skin fading into the picture; loaded a task a step. Imports `three`. |
+| `PortraitFiles`, `PortraitAddresses` | `portrait-files.ts` | The two files a portrait is made of: each by its address or as what the page holds of it; both by their addresses. |
+| `PortraitStage`, `loadedHead`, `loadedBitmap`, `nameOf` | `portrait-stage.ts` | The three.js scene: the picture behind, the head at its painted pose, the skin fading into the picture; loaded a task a step; a head's file and a painting loaded from an address or from bytes. Imports `three`. |
 | `PortraitEngine`, `PortraitEngineOptions`, `DrawnStage` | `portrait-engine.ts` | The frame loop, stopped off screen, in a hidden tab, asleep and when nothing moves; the canvas drawn at a new size once it stands still; `face()` answers the frame last drawn. |
 | `FacePose`, `IdleState`, `stepIdle`, `idlePose`, `IDLE_START`, `STILL` | `idle-motion.ts` | The idle motion as a step from one state to the next, its randomness handed in. |
 | `easedPose`, `EASE_SECONDS` | `pose-ease.ts` | A face on its way from one pose to another: into sleep and out of it. |
@@ -51,6 +51,16 @@ knows nothing of a page: the layers above do.
 - **A new size is drawn once it has stood for 150 ms**, the page scaling the canvas until then.
 - **No step of a stage's making shares a task with another** — the files parsed, the context made, each texture handed
   to the graphics card, the shaders compiled, the first frame —, so a page's own motion goes on between them.
+- **A stage makes no address for a file.** It is handed each by its address or as what the page holds of it already —
+  a head's bytes; a painting's bytes, or the element the page shows it in, loaded as another site's — and reads bytes
+  as bytes: a `blob:` address is read back by `fetch` or by an `<img>`, which a page whose policy names what it may
+  connect to and show refuses. Bytes a `File` holds are named by it in what is said of them.
+- **A picture a head's file holds is decoded from the file's bytes too**: both stages load a head by `loadedHead`,
+  which has three.js's parser hand `createImageBitmap` the bytes. three.js's own way fetches a `blob:` address — the
+  skin then drawn unpainted under such a policy, nothing thrown. Where three.js loads no bitmaps (Safari before 17)
+  its own way stands, an `<img>`.
+- **The three ways to a painting draw the same picture**: three.js's texture of an address, the page's element as it
+  is, and a bitmap of bytes decoded with its first row at the bottom, its colours as stored.
 - **Every texture is sampled at the card's most anisotropy**: a lip's edge turns away as the mouth opens, and a plain
   mipmap there blurs the dark mouth line into a thin outline.
 - **A clip's sound element is its one clock**: a frame shows the track at `currentTime`. No timer counts beside it.

@@ -5,7 +5,6 @@ import {
   DataTexture,
   DynamicDrawUsage,
   type Group,
-  ImageBitmapLoader,
   type IUniform,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -19,12 +18,11 @@ import {
   Texture,
   Vector2,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { areAlike, blendInto, type HeadShape, paintedPoints, type PartShape } from "./head-shape.ts";
 import { warpBetween, type WarpGrid } from "./painting-warp.ts";
 import type { PortraitFiles } from "../player/portrait-files.ts";
-import { isSkin, loaded, nextTask, placementOf, poseMatrix, PortraitStage, type StagePlacement } from "../player/portrait-stage.ts";
+import { isSkin, loadedBitmap, loadedHead, nameOf, nextTask, placementOf, poseMatrix, PortraitStage, type StagePlacement } from "../player/portrait-stage.ts";
 
 /** A face ready to become the one shown: its shape, its pictures on the graphics card, and how the painting bends. */
 export type StagedFace = {
@@ -138,17 +136,14 @@ export class MorphingStage extends PortraitStage {
    *   has other proportions than the first, and once aborted.
    */
   async open(files: PortraitFiles, gone: AbortSignal): Promise<StagedFace> {
-    const [{ scene }, painting] = await Promise.all([
-      loaded(files.head, new GLTFLoader().loadAsync(files.head)),
-      loaded(files.painting, new ImageBitmapLoader().setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" }).loadAsync(files.painting)),
-    ]);
+    const [{ scene }, painting] = await Promise.all([loadedHead(files.head), loadedBitmap(files.painting)]);
 
     await nextTask(gone);
 
     const shape = shapeOf(scene, this.placement);
     const texture = textureOf(new Set([...headMeshes(scene)].map((mesh) => mesh.material as MeshBasicMaterial)));
 
-    if (!areAlike(this.shape, shape)) throw new Error(`${files.head} is cut from another template than the first face.`);
+    if (!areAlike(this.shape, shape)) throw new Error(`${nameOf(files.head, "head")} is cut from another template than the first face.`);
 
     const warp = warpBetween(this.grid, paintedPoints(this.shape, shape));
 

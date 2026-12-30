@@ -29,14 +29,25 @@ export type HeadSetting = {
 export type HeadOptions = HeadFiles & HeadSetting;
 
 /**
- * A head whose files' addresses are on their way: its place is held until its picture's is there, and nothing of it is
+ * A head whose files are on their way: its place is held until its picture's address is there, and nothing of it is
  * shown if either cannot be had.
  */
 export type AwaitedHead = HeadSetting & {
-  /** The head's address. */
-  readonly head: Promise<string>;
+  /** The head: its address, or its bytes. */
+  readonly head: Promise<Blob | string>;
   /** The picture's address. */
   readonly picture: Promise<string>;
+  /**
+   * Says why a picture the browser does not show is refused: what it answers, or rejects with, is what `ready` rejects
+   * with. Where none is handed that is an `Error` naming the picture.
+   */
+  readonly unseen?: (address: string) => Promise<unknown>;
+};
+
+/** A picture asked for: its address, and whether the page shows it as another site's, which is on its way. */
+type AskedPicture = {
+  readonly address: string;
+  readonly seen: Promise<void>;
 };
 
 /** A head on a page. */
@@ -222,36 +233,37 @@ class MountedHead implements Head {
    * @param files - The addresses.
    */
   protected async showAddressed(files: HeadFiles): Promise<void> {
-    askPlainlyToo(this.picture, files.picture);
+    const { seen } = askPlainlyToo(this.picture, files.picture, this.unwanted.signal);
+
     this.sound.element.before(this.picture, this.canvas);
 
-    await this.bringAlive(files);
+    await this.bringAlive(files.head, async () => await seen);
   }
 
   /**
-   * Shows a head whose files' addresses are on their way: its place held, the picture as its address is there, then
-   * the head. One whose addresses cannot be had is taken away, its place still held.
+   * Shows a head whose files are on their way: its place held, the picture as its address is there, then the head. One
+   * whose files cannot be had, or whose picture the browser does not show, is taken away, its place still held.
    *
-   * @param awaited - The addresses.
+   * @param awaited - The files.
    */
   protected async showAwaited(awaited: AwaitedHead): Promise<void> {
     this.frame.prepend(heldPlace());
 
-    await this.bringAlive(await this.addressed(awaited));
+    const [head, picture] = await this.awaited(awaited);
+
+    await this.bringAlive(head, async () => await this.refusing(picture, awaited.unseen));
   }
 
   /**
-   * Waits for both addresses of an awaited head, showing its picture as soon as that one is there.
+   * Waits for both files of an awaited head, showing its picture as soon as its address is there.
    *
-   * @param awaited - The addresses.
-   * @returns Both.
-   * @throws Rejects as either address did, what was shown of the head taken away.
+   * @param awaited - The files.
+   * @returns The head, and the picture asked for.
+   * @throws Rejects as either did, what was shown of the head taken away.
    */
-  protected async addressed(awaited: AwaitedHead): Promise<HeadFiles> {
+  protected async awaited(awaited: AwaitedHead): Promise<[Blob | string, AskedPicture]> {
     try {
-      const [head, picture] = await Promise.all([awaited.head, this.paint(awaited.picture)]);
-
-      return { head, picture };
+      return await Promise.all([awaited.head, this.paint(awaited.picture)]);
     } catch (error) {
       this.withdraw();
 
@@ -263,26 +275,51 @@ class MountedHead implements Head {
    * Shows the picture of an awaited head, once its address is there.
    *
    * @param address - The picture's address, on its way.
-   * @returns The address.
+   * @returns The picture asked for.
    */
-  protected async paint(address: Promise<string>): Promise<string> {
+  protected async paint(address: Promise<string>): Promise<AskedPicture> {
     const picture = await address;
 
     this.unwanted.signal.throwIfAborted();
-    this.picture.src = picture;
     this.sound.element.before(filling(this.picture), this.canvas);
 
-    return picture;
+    return askedFor(this.picture, picture, this.unwanted.signal);
   }
 
   /**
-   * Draws the head over the picture, and has it live.
+   * Waits for the picture of an awaited head to show, and takes away what stands of a head whose picture does not.
    *
-   * @param files - The addresses of the two files.
+   * @param picture - The picture asked for.
+   * @param unseen - Says why one that is not shown is refused.
+   * @throws Rejects with what `unseen` says, an `Error` naming the picture with none, and as a head gone does.
    */
-  protected async bringAlive(files: HeadFiles): Promise<void> {
+  protected async refusing(picture: AskedPicture, unseen: AwaitedHead["unseen"]): Promise<void> {
+    try {
+      await picture.seen;
+    } catch (error) {
+      const refusal = this.unwanted.signal.aborted || unseen === undefined ? error : await unseen(picture.address).catch((thrown: unknown) => thrown);
+
+      this.withdraw();
+
+      throw refusal;
+    }
+  }
+
+  /**
+   * Draws the head over the picture the page shows, and has it live.
+   *
+   * @param head - The head's address, or its bytes.
+   * @param seen - Waits for the picture to show as another site's, and rejects with why a head has none to stand on.
+   */
+  protected async bringAlive(head: Blob | string, seen: () => Promise<void>): Promise<void> {
     const [{ PortraitStage }, { PortraitEngine }] = await Promise.all([import("../player/portrait-stage.ts"), import("../player/portrait-engine.ts")]);
-    const stage = await PortraitStage.load(this.canvas, { head: files.head, painting: files.picture }, this.unwanted.signal);
+    const [loading, picture] = await Promise.allSettled([PortraitStage.load(this.canvas, { head, painting: this.picture }, this.unwanted.signal), seen()]);
+
+    if (loading.status === "fulfilled" && picture.status === "rejected") loading.value.dispose();
+    if (picture.status === "rejected") throw picture.reason;
+    if (loading.status === "rejected") throw loading.reason;
+
+    const stage = loading.value;
 
     this.engine = new PortraitEngine(stage, this.canvas, {
       still: () => this.motion.matches,
@@ -320,20 +357,45 @@ class MountedHead implements Head {
 }
 
 /**
- * Asks for the picture as the head's stage will ask for it again, so one answer serves both. One whose host answers no
- * other site is asked for again, plainly, and shows all the same: the head alone cannot be drawn from there.
+ * Asks for a picture as another site's, which the head's stage reads it as: the one element is the page's picture and
+ * the stage's. No rejection of `seen` goes unheard: whoever draws the head reads it.
  *
  * @param picture - The picture's element.
  * @param address - Its URL.
+ * @param gone - Aborted once the picture is not wanted.
+ * @returns The picture asked for: `seen` settles as it loads, and rejects naming it when it does not, or as `gone` says.
  */
-function askPlainlyToo(picture: HTMLImageElement, address: string): void {
-  Object.assign(picture.style, { display: "block", width: "100%", height: "auto", aspectRatio: PICTURE_SHAPE });
+function askedFor(picture: HTMLImageElement, address: string, gone: AbortSignal): AskedPicture {
+  const seen = new Promise<void>((resolve, reject) => {
+    picture.addEventListener("load", () => resolve(), { once: true });
+    picture.addEventListener("error", () => reject(new Error(`Could not load ${address}`)), { once: true });
+    gone.addEventListener("abort", () => reject(gone.reason as Error), { once: true });
+  });
+
+  void seen.catch(() => undefined);
   picture.crossOrigin = "anonymous";
+  picture.src = address;
+
+  return { address, seen };
+}
+
+/**
+ * Asks for the picture of a head whose address is known. One whose host answers no other site is asked for again,
+ * plainly, and shows all the same: the head alone cannot be drawn from there.
+ *
+ * @param picture - The picture's element.
+ * @param address - Its URL.
+ * @param gone - Aborted once the picture is not wanted.
+ * @returns The picture asked for.
+ */
+function askPlainlyToo(picture: HTMLImageElement, address: string, gone: AbortSignal): AskedPicture {
+  Object.assign(picture.style, { display: "block", width: "100%", height: "auto", aspectRatio: PICTURE_SHAPE });
   picture.addEventListener("error", () => {
     picture.crossOrigin = null;
     picture.src = address;
   }, { once: true });
-  picture.src = address;
+
+  return askedFor(picture, address, gone);
 }
 
 /**

@@ -120,7 +120,8 @@ export const ReadNearTheScreen: Story = {
 
     scroller.scrollTo({ top: scroller.scrollHeight });
     await expectAlive(face, ALTS.bear);
-    await expect(askedFor("/bear/")).toEqual([filesOf("bear").head, filesOf("bear").picture].map((address) => new URL(address, document.baseURI).href));
+    await expect(askedFor("/bear/")).toEqual([new URL(filesOf("bear").head, document.baseURI).href]);
+    await expect(face.shadowRoot?.querySelector("img")?.src).toBe(new URL(filesOf("bear").picture, document.baseURI).href);
     await expectLinkInside(face);
   },
 };

@@ -68,6 +68,13 @@ face.say(await speech.arrayBuffer());
 `face.stop()` lets the voice go. In Chrome a call's stream sounds in a page's audio graph only while an element plays
 it too, so hand `follow` the element.
 
+### Under a content security policy
+
+A head needs `script-src` for the script's origin, `connect-src` for the head's (and the sound's and the script's,
+where `embed.js` hears a track), `img-src` for the picture's and `media-src` for the sound's — for an `<add-a-face>`
+named by its account, `https://cdn.addaface.com` under `connect-src` and `img-src`. No `blob:`, no `data:`, no
+`style-src`, but for a sound handed as bytes (`media-src blob:`) and a three.js before 0.176 (`img-src data:`).
+
 ## From npm
 
 ```bash

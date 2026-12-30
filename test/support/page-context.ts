@@ -24,6 +24,10 @@ export type Page = {
   readonly belowTheScreen: () => PageScreen;
   /** The addresses made for bytes and still held. */
   readonly held: Set<string>;
+  /** How many addresses were made for bytes. */
+  readonly made: number;
+  /** Has a picture's address show nothing: an element asked for it is told of an error, where another is told it loaded. */
+  readonly hidePicture: (address: string) => void;
   /** Has the browser refuse the next sounds, as it does outside a press; `false` lets them play again. */
   readonly refuseSound: (refused: boolean) => void;
   /** Has the visitor ask for less motion, or for none less. */
@@ -45,6 +49,7 @@ type Browser = {
   readonly answers: Map<string, () => Promise<Response> | Response>;
   readonly requests: Array<PageRequest>;
   readonly held: Set<string>;
+  readonly hidden: Set<string>;
   made: number;
   refusing: boolean;
 };
@@ -54,7 +59,8 @@ const page: { browser: Browser; isInstalled: boolean; } = { browser: freshBrowse
 
 /**
  * Opens another site's page for a test: jsdom's document, emptied, with the parts of a browser it lacks and a face
- * asks for — sounds that play and stop, addresses of bytes, the network, the screen, and the visitor's motion setting.
+ * asks for — sounds that play and stop, pictures that load, addresses of bytes, the network, the screen, and the
+ * visitor's motion setting.
  * A suite calls it in `beforeEach`, under `// @vitest-environment jsdom`.
  *
  * @returns What the browser is asked.
@@ -70,7 +76,11 @@ export function openPage(): Page {
   return {
     requests: browser.requests,
     held: browser.held,
+    get made() {
+      return browser.made;
+    },
     answer: (address, respond) => void browser.answers.set(address, respond),
+    hidePicture: (address) => void browser.hidden.add(address),
     belowTheScreen,
     refuseSound: (refused) => {
       browser.refusing = refused;
@@ -98,6 +108,15 @@ function install(): void {
   };
   URL.revokeObjectURL = (address) => void page.browser.held.delete(address);
   Object.assign(globalThis, { fetch: asked });
+  Object.defineProperty(window.HTMLImageElement.prototype, "src", {
+    get(this: HTMLImageElement) {
+      return this.getAttribute("src") ?? "";
+    },
+    set(this: HTMLImageElement, address: string) {
+      this.setAttribute("src", address);
+      queueMicrotask(() => this.dispatchEvent(new Event(page.browser.hidden.has(address) ? "error" : "load")));
+    },
+  });
   Object.defineProperties(window.HTMLMediaElement.prototype, {
     paused: {
       get(this: HTMLMediaElement) {
@@ -230,5 +249,5 @@ function freshMotion(): Motion {
  * @returns The browser.
  */
 function freshBrowser(): Browser {
-  return { playing: new WeakSet(), starting: new WeakMap(), motion: freshMotion(), answers: new Map(), requests: [], held: new Set(), made: 0, refusing: false };
+  return { playing: new WeakSet(), starting: new WeakMap(), motion: freshMotion(), answers: new Map(), requests: [], held: new Set(), hidden: new Set(), made: 0, refusing: false };
 }

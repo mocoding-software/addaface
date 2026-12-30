@@ -46,7 +46,8 @@ function filesUnder(base: string, folder: string = FOLDER, key: string = KEY): {
 }
 
 /**
- * Has a face's two files answer under a base.
+ * Has a face's two files answer under a base: the head to the read a face makes of it, the picture to one made of a
+ * picture the browser does not show.
  *
  * @param base - The base, whole, ending in `/`.
  * @returns The picture's address and the head's.
@@ -86,7 +87,8 @@ describe("createFace, of a face named by its files' addresses", () => {
     const frame = document.body.firstElementChild as HTMLElement;
 
     expect(canvas?.style.visibility).to.equal("visible");
-    expect(stage.loads[0]?.slice(0, 2)).to.eql([canvas, { head: FILES.head, painting: FILES.picture }]);
+    expect(stage.loads[0]?.[0]).to.equal(canvas);
+    expect(stage.loads[0]?.[1]).to.eql({ head: FILES.head, painting: picture });
     expect(frame.style.position).to.equal("relative");
     expect([...frame.children]).to.eql([picture?.parentElement, link]);
     expect(page.requests).to.eql([]);
@@ -152,7 +154,7 @@ describe("createFace, of a face named by its account and its key", () => {
     at = stored(FACES_BASE);
   });
 
-  it("holds the face's place, then shows the picture and the head's canvas over it once drawn, both from bytes of its own", async () => {
+  it("holds the face's place, then shows the picture, asked for as another site's, and the head's canvas over it once drawn from that picture and the head's bytes, no address made for either", async () => {
     const face = createFace(document.body, { ...named, alt: "A sailor" });
     const frame = document.body.firstElementChild as HTMLElement;
 
@@ -166,17 +168,24 @@ describe("createFace, of a face named by its account and its key", () => {
 
     expect(picture).to.have.attribute("alt", "A sailor");
     expect(canvas?.style.visibility).to.equal("visible");
-    expect(page.held).to.have.lengthOf(2).and.include(picture?.src);
+    expect(picture).to.have.attribute("src", at.picture);
+    expect(picture).to.have.attribute("crossorigin", "anonymous");
     expect(stage.loads[0]?.[0]).to.equal(canvas);
-    expect(stage.loads[0]?.[1].painting).to.equal(picture?.src);
-    expect(page.held).to.include(stage.loads[0]?.[1].head);
+    expect(stage.loads[0]?.[1].painting).to.equal(picture);
+    const { head } = stage.loads[0]?.[1] ?? {};
+
+    expect(head).to.be.an.instanceOf(File).and.include({ name: at.head });
+    expect(head instanceof Blob ? await head.text() : head).to.equal("head");
+    expect(page.made).to.equal(0);
   });
 
-  it("reads its files from the site's CDN, by a name of the site's own, with nobody's cookies", async () => {
+  it("reads its files from the site's CDN, by a name of the site's own: the head with nobody's cookies, the picture as another site's", async () => {
     await createFace(document.body, named).ready;
 
-    expect(page.requests.map(({ address }) => address)).to.have.members([`https://cdn.addaface.com/accounts/${FOLDER}/${KEY}/picture.webp`, `https://cdn.addaface.com/accounts/${FOLDER}/${KEY}/head.glb`]);
-    expect(page.requests.map(({ init }) => init?.credentials)).to.eql(["omit", "omit"]);
+    expect(page.requests.map(({ address }) => address)).to.eql([`https://cdn.addaface.com/accounts/${FOLDER}/${KEY}/head.glb`]);
+    expect(page.requests.map(({ init }) => init?.credentials)).to.eql(["omit"]);
+    expect(document.querySelector("img")).to.have.attribute("src", `https://cdn.addaface.com/accounts/${FOLDER}/${KEY}/picture.webp`);
+    expect(document.querySelector("img")).to.have.attribute("crossorigin", "anonymous");
   });
 
   for (const [what, base, whole] of [
@@ -190,15 +199,16 @@ describe("createFace, of a face named by its account and its key", () => {
 
       await createFace(document.body, { ...named, base }).ready;
 
-      expect(page.requests.map(({ address }) => address)).to.have.members([there.picture, there.head]);
-      expect(document.querySelectorAll("img")).to.have.lengthOf(1);
+      expect(page.requests.map(({ address }) => address)).to.eql([there.head]);
+      expect([...document.querySelectorAll("img")].map(({ src }) => src)).to.eql([there.picture]);
     });
   }
 
   it("reads its files from the site's CDN where the base is blank", async () => {
     await createFace(document.body, { ...named, base: "  " }).ready;
 
-    expect(page.requests.map(({ address }) => address)).to.have.members([at.picture, at.head]);
+    expect(page.requests.map(({ address }) => address)).to.eql([at.head]);
+    expect(document.querySelector("img")).to.have.attribute("src", at.picture);
   });
 
   for (const [tag, account] of [["with the link", FOLDER], ["without it", `${FOLDER}.${SECRET}`]] as const) {
@@ -208,14 +218,16 @@ describe("createFace, of a face named by its account and its key", () => {
 
       await watchedBy(watched);
       expect(page.requests).to.eql([]);
+      expect(document.querySelector("img")).to.equal(null);
       expect([watched, margins]).to.eql([[document.body.firstElementChild], ["300px"]]);
 
       scrolledTo();
       await face.ready;
-      expect(page.requests.map(({ address }) => address)).to.have.members([at.picture, at.head]);
+      expect(page.requests.map(({ address }) => address)).to.eql([at.head]);
+      expect(document.querySelector("img")).to.have.attribute("src", at.picture);
 
       scrolledTo();
-      expect(page.requests).to.have.lengthOf(2);
+      expect(page.requests).to.have.lengthOf(1);
     });
   }
 
@@ -288,6 +300,31 @@ describe("createFace, of a face named by its account and its key", () => {
     });
   }
 
+  for (const [what, read, code] of [
+    ["is not there", () => new Response("no", { status: 404 }), "not_found"],
+    ["the page is refused", () => undefined, "unreachable"],
+    ["is no picture", () => new Response("text"), "unreachable"],
+  ] as const) {
+    it(`takes away a face whose picture ${what}, told by a read of it once the browser shows none, and rejects \`ready\` with why`, async () => {
+      page.hidePicture(at.picture);
+      page.answer(at.picture, () => {
+        const response = read();
+
+        if (response === undefined) throw new TypeError("Failed to fetch");
+
+        return response;
+      });
+
+      expect(await refusalOf()).to.be.an.instanceOf(FaceRefused).and.include({ code });
+      await settled();
+      expect(page.requests.map(({ address }) => address)).to.eql([at.head, at.picture]);
+      expect(document.querySelector("img, canvas")).to.equal(null);
+      expect(document.querySelector("a")).to.have.text(CREATED_WITH);
+      expect(document.querySelector("svg")).to.have.attribute("height", "1200");
+      expect(stage.asked).to.eql(["unload"]);
+    });
+  }
+
   for (const [account, links] of [[FOLDER, 1], [`${FOLDER}.${SECRET}`, 0]] as const) {
     it(`takes the picture away again where the head cannot be read, ${links === 1 ? "one link left" : "and nothing is left where the link is hidden"}`, async () => {
       page.answer(at.head, () => new Response("gone", { status: 404 }));
@@ -313,14 +350,14 @@ describe("createFace, of a face named by its account and its key", () => {
   it("stops every read of a face taken off the page before they are over", async () => {
     const never = new Promise<Response>(() => undefined);
 
-    for (const address of [at.picture, at.head]) page.answer(address, async () => await never);
+    page.answer(at.head, async () => await never);
 
     const face = createFace(document.body, named);
 
-    while (page.requests.length < 2) await settled();
+    while (page.requests.length < 1) await settled();
 
     face.dispose();
-    expect(page.requests.map(({ init }) => init?.signal?.aborted)).to.eql([true, true]);
+    expect(page.requests.map(({ init }) => init?.signal?.aborted)).to.eql([true]);
   });
 
   it("takes an account and a key of anything a path holds, so a release reads those of a day after its own", async () => {
@@ -355,7 +392,7 @@ describe("createFace, of a face named by its account and its key", () => {
     expect(document.querySelector("canvas")?.style.visibility).to.equal("hidden");
   });
 
-  it("takes itself off the page and frees the head and its files", async () => {
+  it("takes itself off the page and frees the head", async () => {
     const face = createFace(document.body, named);
 
     await face.ready;
@@ -379,18 +416,17 @@ describe("createFace, of a face named by its account and its key", () => {
     expect(page.requests).to.eql([]);
   });
 
-  it("holds nothing of a face gone while its files were read", async () => {
-    const reads = [Promise.withResolvers<Response>(), Promise.withResolvers<Response>()] as const;
+  it("holds nothing of a face gone while its head was read", async () => {
+    const read = Promise.withResolvers<Response>();
 
-    page.answer(at.picture, async () => await reads[0].promise);
-    page.answer(at.head, async () => await reads[1].promise);
+    page.answer(at.head, async () => await read.promise);
 
     const face = createFace(document.body, named);
 
-    while (page.requests.length < 2) await settled();
+    while (page.requests.length < 1) await settled();
 
     face.dispose();
-    for (const read of reads) read.resolve(new Response("late"));
+    read.resolve(new Response("late"));
 
     await expect(face.ready).rejects.toThrow("aborted");
     await settled();
